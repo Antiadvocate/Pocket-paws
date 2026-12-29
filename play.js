@@ -36,16 +36,18 @@ function start(){
  game={deck,hands,mode,stash,t:randomIndex(hands),left:1,attacked:false,last:null,
   fresh:[-1,-1],log:'First turn',up:false,tower:-1,bark:-1,blind:[false,false],take:[false,false],marks:[[],[]]}
  board()
- animateDeal()
+ animateDeal();shuffleSound();turnCue(.8)
 }
 function board(){
  phase='board';show=false;task=null;viewer=game.t;selected=[];focusIndex=-1;render()
 }
 function finish(all=false){
  if(all||--game.left===0){game.left=1;game.attacked=false;game.t=1-game.t}
+ turnCue()
  board()
 }
 function win(loser,k){
+ fx('pop',.16,.92);fx('pop',.49,1.42,.55)
  let p=1-loser;score[p]++
  try{localStorage.pawsScore=JSON.stringify(score)}catch{}
  ask('won',p,names[p]+(p?' wins!':' win!'),title(k)+' ended the round.',()=>card(k)+scores(),
@@ -68,9 +70,7 @@ function peek(p,k,next,heading='Your new card'){
 }
 function insert(p,k,heading,next){
  let d=game.deck
- ask('insert',p,heading,'Pick a secret position. The top is drawn first.',()=>card(k)+
- '<select id="position" aria-label="Secret position">'+Array.from({length:d.length+1},(_,i)=>
- '<option value="'+i+'">'+(i===0?'Top':i===d.length?'Bottom':'Position '+(i+1))+'</option>').join('')+'</select>',
+ ask('insert',p,heading,'Slide to a secret spot. The top is drawn first.',()=>card(k)+depthChooser(d.length),
  [['Put it back',()=>{d.splice(+document.querySelector('#position').value,0,k);next()}]],true)
 }
 function explode(p,k,next){
@@ -87,7 +87,7 @@ function explode(p,k,next){
   if(x==='streak'&&h.includes('boom')){takeCard(p,h.indexOf('boom'));more=true}
  }
  if(!h.includes('safe'))return win(p,k)
- discard(p,h.indexOf('safe'));g.blind[p]=false
+ fx('shuffle',.14,1.65);discard(p,h.indexOf('safe'));g.blind[p]=false
  g.log=title(k)+' defused'+(lost?' · '+lost+' lost blind':'')
  let done=more?()=>explode(p,'boom',next):next
  if(k==='bark')return ask('saved',p,'Bark defused!',g.log,()=>card('safe'),[['Continue',done]])
@@ -117,6 +117,7 @@ function receive(p,k,next,heading,autoDraw=false){
  peek(p,k,next,heading)
 }
 function draw(bottom=false){
+ fx('flick',0,1.18)
  let g=game,p=g.t,k=bottom?g.deck.pop():g.deck.shift()
  g.log=bottom?'Drew from bottom':'Drew a card'
  if(g.take[p]){
@@ -141,7 +142,7 @@ function steal(p,kind){
  if(kind==='pair')return transfer(p,randomIndex(h))
  let list=ids.filter(k=>!['impl'].includes(k)&&(g.mode===3||!db[k][1].length||db[k][1][0]||g.mode===2&&extras.includes(k)))
  list.sort((a,b)=>title(a).localeCompare(title(b)))
- ask('request',p,'Ask for a card','You only get it if your rival has it.',()=>'<select id="want">'+list.map(k=>'<option value="'+k+'">'+title(k)+'</option>').join('')+'</select>',
+ ask('request',p,'Ask for a card','Swipe to find a picture. Tap the card you want.',()=>requestFan(list),
  [['Ask',()=>{let k=document.querySelector('#want').value,i=h.indexOf(k);g.log='Asked for '+title(k)
  if(i<0){g.log='No match';board()}else transfer(p,i)}]])
 }
@@ -167,7 +168,7 @@ function bark(p){
  g.bark=p;g.log='Barking Kitten waiting';board()
 }
 function attack(target,n){
- let g=game;g.left=n+(g.attacked?g.left:0);g.attacked=true;g.t=target;board()
+ let g=game;g.left=n+(g.attacked?g.left:0);g.attacked=true;g.t=target;board();turnCue(.12)
 }
 function look(p,k){
  let d=game.deck,order=d.slice(0,['five','alter5'].includes(k)?5:3)
@@ -189,7 +190,7 @@ function resolve(p,k){
  case 'target':return ask('target',p,'Who takes the turns?','Choose a player for this attack.',()=>card(k),[[names[r],()=>attack(r,2)],['Myself',()=>attack(p,2)]])
  case 'rev':case 'skip':return finish()
  case 'super':return finish(true)
- case 'mix':shuffle(d);break
+ case 'mix':shuffleSound();shuffle(d);break
  case 'bottom':return draw(true)
  case 'favor':case 'pair':case 'trio':return steal(p,k)
  case 'swap':[d[0],d[d.length-1]]=[d[d.length-1],d[0]];break
@@ -220,7 +221,7 @@ function reply(p,k,actor=1-p,blocked=false){
   let i=g.blind[actor]?randomIndex(h):h.indexOf('no')
   if(i===-1||!h.length)return
   let x=discard(actor,i)
-  if(x==='no')return reply(p,k,1-actor,!blocked)
+  if(x==='no'){fx('flick',0,.7);return reply(p,k,1-actor,!blocked)}
   if(x==='boom')return explode(actor,'boom',confirm)
   checkProtection(actor,confirm)
  }
@@ -250,6 +251,7 @@ function legal(p,keys){
 function play(p,indices,blind=false){
  let g=game,keys=indices.map(i=>g.hands[p][i]),k=keys[0],invalid=legal(p,keys)
  if(invalid&&!blind)return
+ fx('shuffle',0,1.18)
  indices.slice().sort((a,b)=>b-a).forEach(i=>discard(p,i))
  if(invalid){
   g.log='Lost blind · '+title(k)

@@ -41,6 +41,7 @@ function spoken(k){
  return name+'. '+stories[k].map(s=>s[1].replaceAll('...','')).join(' ')
 }
 const symbols={
+ quiet:'<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/>',
  play:'<path d="m6 4 13 8-13 8z" fill="currentColor"/>',
  done:'<path d="M3 12l6 6L21 5" stroke-width="3.5"/>',
  draw:'<rect x="4" y="3" width="12" height="16" rx="2"/><path d="M13 10h8m-4-4 4 4-4 4M7 22h12"/>',
@@ -97,6 +98,7 @@ function panel(p,markup){
  helper.showModal()
 }
 function say(text,chosen,button,done,failed){
+ silence()
  stopTalking()
  if(!chosen||!synth||!window.SpeechSynthesisUtterance)return failed()
  const u=new SpeechSynthesisUtterance(text)
@@ -175,6 +177,7 @@ function soundButton(k){
 }
 function addCardHelp(){
  for(const face of app.querySelectorAll('aside .card[data-face],.dialog .body .card[data-face]')){
+  if(face.closest('.requestFan'))continue
   const k=face.dataset.face
   const wrap=document.createElement('div')
   wrap.className='readable'
@@ -182,6 +185,8 @@ function addCardHelp(){
   wrap.insertAdjacentHTML('beforeend',`<div class="assist">
    <button class="watch" aria-label="Watch ${title(k)}" onclick="movie('${k}')">${icon('movie')}</button>
    ${viewer===1?soundButton(k):''}</div>`)
+  const caption=wrap.closest('aside')?.querySelector('.explain')
+  if(caption)caption.append(wrap.querySelector('.assist'))
  }
 }
 navigator.mediaDevices?.addEventListener?.('devicechange',resetVoice)

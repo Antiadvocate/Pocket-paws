@@ -35,8 +35,8 @@ for page in [2,3]:
  y=670
  if page==2:
   for name,s in [('Classic deal','Set aside the four Exploding Kittens and six Defuses. Give each player a Defuse. Shuffle two more into the 46 other cards and deal seven each. Return one kitten to the pile and shuffle. You each hold eight cards and the pile has 35. For a quick game remove 11 random cards before returning the kitten.'),
-  ('All In deal','The game deals eight cards each, sets aside six duplicate cards for the Tower, and shuffles one Exploding and one Imploding Kitten into the pile. That leaves 83 cards to draw. Tap Show hand, then tap any card to enlarge its art and rules. Tap Hide before your rival looks back.'),
-  ('Play','Play as many actions as you like, then draw one card to end your turn unless a card ends it first. Two matching titles steal a random card. Three let you ask for a specific card, which you only get if your rival has it. The last player standing wins.')]:
+  ('All In deal','The game deals eight cards each, sets aside six duplicate cards for the Tower, and shuffles one Exploding and one Imploding Kitten into the pile. That leaves 83 cards to draw. A meow means Eli goes. Two knocks mean you go. Tap your fan to peek, then tap a card to enlarge it. Tap Hide for privacy.'),
+  ('Play','Drag onto the table or tap a card and the glowing pile. Tap the deck to draw and finish. Two matching titles steal a random card. Three let you ask for a specific card, which you only get if your rival has it. The last player standing wins.')]:
    label(32,y,name,12,True);y=para(y-15,s)-10
  else:
   label(32,y,'Adjust the kittens before playing',12,True)

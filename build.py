@@ -1,5 +1,5 @@
 from pathlib import Path
-import csv,json
+import csv,json,base64,wave
 cards={}
 for line in Path('cards.txt').read_text().splitlines():
  k,n,c,r=line.split('|')
@@ -12,6 +12,12 @@ with open('public/counts.csv','w',encoding='utf-8-sig') as f:
  for n,c,r in cards.values():w.writerow([n,c[0],*c,r])
  w.writerow(['Total',56,*totals])
 page=Path('game.html').read_text().replace('CARD_DATA',json.dumps(cards,ensure_ascii=False))
-for token,source in [('GAME_LOGIC','play.js'),('GAME_UI','ui.js'),('GAME_HELP','help.js'),('GAME_STYLE','style.css')]:
+for token,source in [('GAME_LOGIC','play.js'),('GAME_UI','ui.js'),('GAME_SOUND','sound.js'),('GAME_HELP','help.js'),('GAME_STYLE','style.css')]:
  page=page.replace(token,Path(source).read_text())
-Path('public/index.html').write_text(page)
+effects={}
+for path in sorted(Path('effects').glob('*.wav')):
+ with wave.open(str(path)) as sample:
+  assert (sample.getframerate(),sample.getsampwidth(),sample.getnchannels())==(24000,2,1)
+  effects[path.stem]=base64.b64encode(sample.readframes(sample.getnframes())).decode()
+assert set(effects)=={'kit','knock','shuffle','pop','flick'}
+Path('public/index.html').write_text(page.replace('SOUND_DATA',json.dumps(effects)))
