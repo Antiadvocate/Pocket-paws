@@ -35,11 +35,12 @@ function start(){
  shuffle(deck)
  game={deck,hands,mode,stash,t:randomIndex(hands),left:1,attacked:false,last:null,
   fresh:[-1,-1],log:'First turn',up:false,tower:-1,bark:-1,blind:[false,false],take:[false,false],marks:[[],[]]}
+ bannerFor=-1
  board()
  animateDeal();shuffleSound();turnCue(.8)
 }
 function board(){
- phase='board';show=false;task=null;viewer=game.t;selected=[];focusIndex=-1;render()
+ phase='board';show=false;task=null;viewer=game.t;selected=[];focusIndex=-1;render();turnBanner()
 }
 function finish(all=false){
  if(all||--game.left===0){game.left=1;game.attacked=false;game.t=1-game.t}
@@ -50,8 +51,8 @@ function win(loser,k){
  fx('pop',.16,.92);fx('pop',.49,1.42,.55)
  let p=1-loser;score[p]++
  try{localStorage.pawsScore=JSON.stringify(score)}catch{}
- ask('won',p,names[p]+(p?' wins!':' win!'),title(k)+' ended the round.',()=>card(k)+scores(),
-  [['Rematch',start],['Menu',()=>{game=null;menu()}]])
+ ask('won',p,names[p]+(p?' wins!':' win!'),'',()=>winner(p,k),
+  [['Play again',start],['Home',()=>{game=null;menu()}]])
 }
 function takeCard(p,i){
  let g=game
@@ -66,11 +67,11 @@ function ask(type,p,heading,hint,body,actions,privateView=false,opened=false){
  selected=[];focusIndex=-1;render()
 }
 function peek(p,k,next,heading='Your new card'){
- ask('peek',p,heading,rule(k),()=>card(k),[['Continue',next]],true)
+ ask('peek',p,heading,tip(k),()=>card(k),[['OK',next]],true)
 }
 function insert(p,k,heading,next){
  let d=game.deck
- ask('insert',p,heading,'Slide to a secret spot. The top is drawn first.',()=>card(k)+depthChooser(d.length),
+ ask('insert',p,heading,'Pick a secret spot in the pile.',()=>card(k)+depthChooser(d.length),
  [['Put it back',()=>{d.splice(+document.querySelector('#position').value,0,k);next()}]],true)
 }
 function explode(p,k,next){
@@ -90,7 +91,7 @@ function explode(p,k,next){
  fx('shuffle',.14,1.65);discard(p,h.indexOf('safe'));g.blind[p]=false
  g.log=title(k)+' defused'+(lost?' · '+lost+' lost blind':'')
  let done=more?()=>explode(p,'boom',next):next
- if(k==='bark')return ask('saved',p,'Bark defused!',g.log,()=>card('safe'),[['Continue',done]])
+ if(k==='bark')return ask('saved',p,'Bark defused!',g.log,()=>card('safe'),[['OK',done]])
  insert(p,'boom',lost?'Defused after losing '+lost+' cards':'Defused!',done)
 }
 function checkProtection(p,next){
@@ -137,12 +138,12 @@ function steal(p,kind){
   return receive(p,g.stash.pop(),board,'From the Tower')
  }
  if(!h.length){g.log='No cards to take';return board()}
- if(kind==='favor')return choose(r,'Choose a gift','Give one card to '+names[p]+'.',i=>transfer(p,i))
+ if(kind==='favor')return choose(r,'Choose a gift',p?'Pick a card for Eli.':'Pick a card to give away.',i=>transfer(p,i))
  if(kind==='pair')return transfer(p,randomIndex(h))
  let list=ids.filter(k=>!['impl'].includes(k)&&(g.mode===3||!db[k][1].length||db[k][1][0]||g.mode===2&&extras.includes(k)))
  list.sort((a,b)=>title(a).localeCompare(title(b)))
- ask('request',p,'Ask for a card','Swipe to find a picture. Tap the card you want.',()=>requestFan(list),
- [['Ask',()=>{let k=document.querySelector('#want').value,i=h.indexOf(k);g.log='Asked for '+title(k)
+ ask('request',p,'Ask for a card','Tap the one you want.',()=>requestFan(list),
+ [['Ask for it',()=>{let k=document.querySelector('#want').value,i=h.indexOf(k);g.log='Asked for '+title(k)
  if(i<0){g.log='No match';board()}else transfer(p,i)}]])
 }
 function contribute(p,k,step=0){
@@ -150,7 +151,7 @@ function contribute(p,k,step=0){
  if(step===2){if(k==='garbage')shuffle(g.deck);return board()}
  const next=()=>contribute(p,k,step+1)
  if(!g.hands[v].length)return next()
- choose(v,title(k),k==='pot'?'Put one card on top.':'Choose a card to shuffle in.',i=>{
+ choose(v,title(k),k==='pot'?'Pick a card for the top.':'Pick a card to mix in.',i=>{
   let x=takeCard(v,i);g.deck.unshift(x)
   let done=()=>checkProtection(v,next)
   if(g.blind[v])peek(v,x,done,'Your contribution')
@@ -171,13 +172,14 @@ function attack(target,n){
 }
 function look(p,k){
  let d=game.deck,order=d.slice(0,['five','alter5'].includes(k)?5:3)
- let edit=!['see','five'].includes(k)
- const display=()=>'<div class="lineup">'+order.map((x,i)=>card(x,edit?bind(()=>{order.unshift(order.splice(i,1)[0]);render()}):'')).join('')+'</div>'
- ask('future',p,title(k),'Top card on the left.'+(edit?' Tap a card to move it to the front.':''),display,
- [[k==='share'?'Pass to rival':'Done',()=>{
+ let edit=!['see','five'].includes(k),tags=order.map((_,i)=>i)
+ const front=i=>{for(const a of [order,tags])a.unshift(a.splice(i,1)[0]);render()}
+ const display=()=>'<div class="lineup">'+order.map((x,i)=>'<div class="next" data-key="f'+tags[i]+'"><em>'+(i+1)+'</em>'+card(x,edit?bind(()=>front(i)):'')+'</div>').join('')+'</div>'
+ ask('future',p,title(k),edit?'Tap a card to make it first.':'These cards come next.',display,
+ [[k==='share'?'Now share':'Done',()=>{
   d.splice(0,order.length,...order)
   if(k!=='share')return board()
-  edit=false;ask('shared',1-p,'Shared future','Top card on the left.',display,[['Done',board]],true)
+  edit=false;ask('shared',1-p,'Shared future','These cards come next.',display,[['Done',board]],true)
  }]],true)
 }
 function resolve(p,k){
@@ -186,7 +188,7 @@ function resolve(p,k){
  switch(k){
  case 'attack':return attack(r,2)
  case 'personal':return attack(p,3)
- case 'target':return ask('target',p,'Who takes the turns?','Choose a player for this attack.',()=>card(k),[[names[r],()=>attack(r,2)],['Myself',()=>attack(p,2)]])
+ case 'target':return ask('target',p,'Who takes 2 turns?','',()=>card(k),[[names[r],()=>attack(r,2)],['Myself',()=>attack(p,2)]])
  case 'rev':case 'skip':return finish()
  case 'super':return finish(true)
  case 'mix':shuffleSound();shuffle(d);break
@@ -225,13 +227,13 @@ function reply(p,k,actor=1-p,blocked=false){
   checkProtection(actor,confirm)
  }
  let response=()=>{
-  if(g.blind[actor])return ask('blindReply',actor,'Sleepy Spell','Try one random card. Anything except Nope is lost.',()=>card(null),
+  if(g.blind[actor])return ask('blindReply',actor,'Sleepy Spell','Try a mystery card? If it’s not a Nope, it’s gone.',()=>card(null),
    h.length?[['Try blind',counter],['Pass',confirm]]:[['Pass',confirm]])
-  ask('check',actor,h.includes('no')?'Play a Nope?':'No Nope in hand',label,()=>card(h.includes('no')?'no':null),
-   h.includes('no')?[['Nope!',counter],['Pass',confirm]]:[['Continue',confirm]],true,true)
+  ask('check',actor,h.includes('no')?'Say Nope?':'No Nope card',h.includes('no')?'Stop '+label+'.':'You don’t have one.',()=>card(h.includes('no')?'no':null),
+   h.includes('no')?[['Nope!',counter],['Pass',confirm]]:[['OK',confirm]],true,true)
  }
- ask('reply',actor,blocked?'Blocked by Nope':label,blocked?'Another Nope restores '+label+'.':k==='pair'?'Steal one random card.':k==='trio'?'Ask for a specific card.':rule(k),
- ()=>card(g.last),[[blocked?'Let it stop':'Allow',confirm],['Check Nope',response]])
+ ask('reply',actor,blocked?'Nope!':label,blocked?label+' is stopped.':k==='pair'?(actor===p?'You steal a surprise card.':'They steal a surprise card!'):k==='trio'?(actor===p?'You ask for any card.':'They ask for any card!'):tip(k,actor!==p),
+ ()=>card(g.last),[['OK',confirm],['Nope?',response]])
 }
 function legal(p,keys){
  let g=game,r=1-p,k=keys[0],n=keys.length

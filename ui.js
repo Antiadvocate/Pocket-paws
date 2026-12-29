@@ -7,145 +7,162 @@ function art(k){
  let i=artKeys.indexOf(k)
  return '<span class="art" style="background-position:'+((i%6)*20)+'% '+(Math.floor(i/6)*20)+'%"></span>'
 }
+function face(p){
+ return '<span class="avatar" data-player="'+p+'">'+art(p?'c2':'c1')+'</span>'
+}
+// The number in a name is part of the effect, so it gets its own big badge.
 function card(k,click='',picked=false,match=false){
- let tag=click?'button':'div',idx=artKeys.indexOf(k),color=tint[k]||colors[(idx+1)%5]
- return `<${tag} class="card ${k?'':'back'} ${picked?'pick':match?'match':''}" style="--c:${color}" ${k?'data-face="'+k+'"':''} aria-label="${k?title(k):'Hidden card'}" ${click?'onclick="'+click+'"':''}>${k?'<b>'+title(k)+'</b>'+art(k):paw}</${tag}>`
+ let tag=click?'button':'div'
+ const name=k&&title(k).replace(' (Curse)',''),times=k&&name.match(/×(\d)/)?.[1]
+ const words=k&&name.replace(/ ×\d/,'')
+ return `<${tag} class="card ${k?family(k).id:'back'} ${picked?'pick':match?'match':''}" ${k?'style="--c:'+family(k).tone+'" data-face="'+k+'"':''} aria-label="${k?name:'Hidden card'}" ${click?'onclick="'+click+'"':''}>${k?'<span class="paint"><b class="'+(words.length>17?'long':'')+'">'+words+'</b>'+art(k)+(times?'<i class="times">×'+times+'</i>':'')+'</span>':paw}</${tag}>`
+}
+const deckNames=['Quick','Classic','Mix','All In']
+const deckFaces=['skip','boom','mix','tower']
+const deckNotes=['A shorter first game','The original deck','Classic plus a few surprises','Every kind of card']
+function pickDeck(i){
+ mode=i
+ try{localStorage.pawsMode=i}catch{}
+ menu()
 }
 function menu(){
  closeHelp()
  phase='menu';show=false;app.scrollTop=0
+ setMood('menu');document.body.dataset.deck=mode
+ const letters=word=>[...word].map(c=>'<i>'+c+'</i>').join('')
  app.innerHTML=`<div class="menu">
- <button id="effects" aria-pressed="${soundOn}" onclick="toggleEffects(this)">${soundLabel()}</button>
- <button id="audioSetup" onclick="setupAudio()">${icon('phones')} ${voice?'Audio on':'Eli’s audio'}</button>
- <div class="logo"><small>Two players &nbsp; ✦ &nbsp; One iPad</small><h1>Pocket Paws</h1></div>
- <div class="fan">${card('streak')+card('boom')+card('tower')}</div>
- <div class="options">
- <div class="row opts">${modes.map((m,i)=>btn(m,'mode='+i+';menu()',mode===i?'chosen':'')).join('')}</div>
- <p>${['24 in the pile · A shorter first game','35 in the pile · The original deck','35 in the pile · 12 expansion cards','83 in the pile · All three expansions'][mode]}</p>
- <div class="row">${btn(game?'Resume':'Deal cards',game?'board()':'start()','big gold')}${btn('Rules & counts','guide()','soft')}</div>
- ${game?btn('Redeal '+modes[mode],'if(confirm(&quot;End this round?&quot;))start()','soft'):''}
- </div>${scores()}<span id="offline">${offline}</span></div>`
+ <button class="corner" id="gear" aria-label="Settings" onclick="settings()">${icon('gear')}</button>
+ <h1 aria-label="Pocket Paws"><span>${letters('Pocket')}</span> <span>${letters('Paws')}</span></h1>
+ <div class="decks" role="radiogroup" aria-label="Choose a deck">${deckNames.map((n,i)=>`<button role="radio" aria-checked="${mode===i}" class="deckBox ${mode===i?'chosen':''}" data-deck="${i}" onclick="pickDeck(${i})"><span class="lid">${art(deckFaces[i])}</span><b>${n}</b></button>`).join('')}</div>
+ <p class="note">${deckNotes[mode]}</p>
+ <div class="row">${game?btn('Continue','board()','go huge')+btn('New game','start()','plain huge'):btn('Play','start()','go huge')}</div>
+ <footer>${scores()}<button class="plain" onclick="guide()">${icon('ask')}How to play</button></footer>
+ <span id="offline">${offline}</span></div>`
 }
-function badge(p){
- return '<span class="avatar">'+art(p?'c2':'c1')+'</span>'
+function cue(p){
+ return '<div class="who" role="status">'+face(p)+'<span>'+names[p]+'</span></div>'
 }
-function cue(p,text){
- return '<div class="who" role="status">'+badge(p)+'<span>'+names[p]+' · '+text+'</span></div>'
+// Lasting effects sit beside their owner as little pictures. Tap one to see what it does.
+function charms(p){
+ const g=game,h=g.hands[p]
+ const list=[g.tower===p&&['tower',g.stash.length],g.bark===p&&['bark'],g.blind[p]&&['curse'],g.take[p]&&['take'],...g.marks[p].map(i=>[h[i],icon('see')])].filter(Boolean)
+ return '<div class="charms">'+list.map(([k,n])=>'<button aria-label="'+title(k)+'" style="--c:'+family(k).tone+'" onclick="movie(\''+k+'\','+p+')">'+art(k)+(n!==undefined?'<em>'+n+'</em>':'')+'</button>').join('')+'</div>'
 }
 function zone(p){
  const g=game,h=g.hands[p],on=g.t===p,n=Math.min(h.length,9)
- const tags=[g.take[p]?'Draw goes to rival':'',g.blind[p]?'Sleepy Spell':'',g.bark===p?'Barking Kitten':'',g.tower===p?'Tower · '+g.stash.length:'',...g.marks[p].map(i=>'★ '+title(h[i]))].filter(Boolean)
- const stack=Array.from({length:n},(_,i)=>'<span style="--a:'+((i-(n-1)/2)*5)+'deg">'+card(null)+'</span>').join('')
+ const stack=Array.from({length:n},(_,i)=>'<span style="--a:'+((i-(n-1)/2)*5)+'deg;--i:'+i+'">'+card(null)+'</span>').join('')
  const label=g.blind[p]?'Play blind':'My cards'
- const turns=g.left>1?'<div class="turns" aria-label="'+g.left+' turns">'+paw.repeat(Math.min(5,g.left))+(g.left>5?' ×'+g.left:'')+'</div>':''
- const profile='<div class="profile">'+badge(p)+'<div class="identity"><small>'+names[p]+'</small><strong>'+(on?'Your turn':'Waiting')+'</strong>'+(on?turns:'')+'</div></div>'
- const fan='<button class="handFan" aria-label="'+names[p]+' · '+label+'" onclick="openHand('+p+')">'+stack+'<em>'+icon('see')+' '+(on?label+' · ':'')+h.length+'</em></button>'
+ const turns=on&&g.left>1?'<div class="turns" aria-label="'+g.left+' turns">'+paw.repeat(Math.min(5,g.left))+'<b>'+g.left+' turns</b></div>':''
  return `<section class="zone${seat(p)} ${on?'active':'waiting'}" aria-label="${names[p]} ${on?'to play':'waiting'}">
- <div class="controls">${profile}${fan}
- <div class="controlsBtns">${on?'<span class="litPaw">'+paw+'</span>':'<span class="sleep" aria-hidden="true">z<sup>z</sup>ᶻ</span>'}</div>
- </div>${tags.length?'<div class="tags">'+tags.join(' &nbsp; • &nbsp; ')+'</div>':''}</section>`
+ <div class="profile"><span data-key="p${p}">${face(p)}</span><div class="identity"><strong>${names[p]}</strong>${turns}</div></div>
+ <button class="handFan" aria-label="${names[p]} · ${label}" onclick="openHand(${p})">${stack}<em>${on?icon('see')+label:h.length}</em></button>
+ ${charms(p)}</section>`
 }
-function inspect(k){
- ask('detail',game.t,title(k),rule(k),()=>card(k),[['Back to table',board]])
+function deckButton(enabled=true){
+ const up=game.up&&game.deck[0]==='impl',n=game.deck.length
+ const inside='<span class="stack" data-key="deck">'+card(up?'impl':null)+'<em>'+n+'</em></span>'
+ if(!enabled)return '<div class="drawStack inactive">'+inside+'</div>'
+ return '<button class="drawStack" aria-label="'+(up?'Draw face-up Imploding Kitten':'Draw a card. '+n+' left')+'" onclick="draw()">'+inside+'<span class="label">'+(up?'Watch out!':'Draw')+'</span></button>'
+}
+function playedPile(tap=true){
+ const k=game.last
+ return '<div class="pile"><span class="stack" data-key="pile">'+(k?card(k,tap?'movie(game.last,game.t)':''):'<div class="empty">'+paw+'</div>')+'</span></div>'
+}
+function pauseButton(){
+ return '<button class="corner pause" aria-label="Pause" onclick="settings()">'+icon('pause')+'</button>'
 }
 function table(){
  const g=game
  return `<div class="board">${zone(1)}
- <div class="middle">
- <button class="tableMenu soft" aria-label="Menu" onclick="menu()">☰</button>
- <div class="piles${seat(g.t)}">
- ${deckButton()}
- <div class="pile">${g.last?card(g.last,'inspect(game.last)'):'<div class="empty">'+paw+'</div>'}<label>${g.last?'Played':'Discard'}</label></div>
- </div>
- <div class="event${seat(g.t)}"><small>${modes[g.mode]}</small><strong>${g.log}</strong></div>
+ <div class="middle">${pauseButton()}
+ <div class="piles${seat(g.t)}">${deckButton()}${playedPile()}<p class="log" role="status">${g.log}</p></div>
  </div>${zone(0)}</div>`
 }
 
 function openHand(p){
  if(game.blind[p]){
   let actions=[['Back',board]]
-  if(game.t===p&&game.hands[p].length)actions.unshift(['Play blind',()=>play(p,[randomIndex(game.hands[p])],true)])
-  return ask('blind',p,'Sleepy Spell','Your hand is hidden. Draw safely to wake up. A blind play uses a random card and loses it if it can’t be played.',()=>card('curse'),actions)
+  if(game.t===p&&game.hands[p].length)actions.unshift(['Try a mystery card',()=>play(p,[randomIndex(game.hands[p])],true)])
+  return ask('blind',p,'Sleepy Spell','You can’t look at your cards. A safe draw wakes you up!',()=>card('curse'),actions)
  }
  viewer=p;phase='hand';show=true;selected=[];task=null
  focusIndex=game.fresh[p]
  if(focusIndex<0)focusIndex=Math.max(0,game.hands[p].findIndex((_,i)=>optionsFor(i).length))
  render()
  game.fresh[p]=-1
+ app.querySelector('.tableHand').classList.add('opening')
 }
 function choose(p,heading,hint,onPick){
- if(game.blind[p])return ask('chooseBlind',p,heading,'Sleepy Spell · Choose without looking.',()=>card(null),
- [['Pick at random',()=>onPick(randomIndex(game.hands[p]))]])
+ if(game.blind[p])return ask('chooseBlind',p,heading,'You’re asleep, so it’s a surprise.',()=>card(null),
+ [['Pick one',()=>onPick(randomIndex(game.hands[p]))]])
  ask('choose',p,heading,hint,null,[],true)
  task.onPick=onPick
 }
 function focusCard(i,center=false){
  const belt=app.querySelector('.spread'),x=belt.scrollLeft
+ if(focusIndex!==i)fx('flick',0,1.45,.4)
  focusIndex=i;render()
  const next=app.querySelector('.spread')
  next.scrollLeft=x
  const c=next.querySelector('.pick')
  if(center&&c)next.scrollLeft=c.parentElement.offsetLeft+(c.offsetWidth-next.clientWidth)/2
+ placeTip()
 }
 function optionsFor(i){
  const p=viewer,h=game.hands[p],k=h[i],out=[]
  if(!k)return out
- if(phase==='choose')return [{label:'Choose this card',run:()=>task.onPick(i)}]
- if(!legal(p,[k]))out.push({label:'Play card',run:()=>play(p,[i])})
+ if(phase==='choose')return [{label:'Give',run:()=>task.onPick(i),ix:[i]}]
+ if(!legal(p,[k]))out.push({label:'Play',run:()=>play(p,[i]),ix:[i]})
  if(game.t!==p||k==='bark')return out
  const matches=h.map((_,n)=>n).filter(n=>n!==i&&!legal(p,[k,h[n]]))
   .sort((a,b)=>(h[a]==='wild')-(h[b]==='wild'))
  for(const count of [2,3]){
   const ix=[i,...matches.slice(0,count-1)]
   if(ix.length===count&&!legal(p,ix.map(n=>h[n])))
-   out.push({label:count===2?'Pair · Steal':'Trio · Ask',run:()=>play(p,ix)})
+   out.push({label:count===2?'Steal':'Ask for a card',run:()=>play(p,ix),ix})
  }
  return out
 }
-function deckButton(enabled=true){
- const up=game.up&&game.deck[0]==='impl'
- const face=card(up?'impl':null)
- const label=(up?'Face up':'Draw')+' · '+game.deck.length
- if(!enabled)return '<div class="drawStack inactive">'+face+'<span>'+game.deck.length+'</span></div>'
- return '<button class="drawStack" aria-label="'+(up?'Draw face-up Imploding Kitten':'Draw')+'" onclick="draw()">'+face+'<span>'+icon('draw')+label+'</span></button>'
+// Why the big button is asleep, in as few words as possible.
+function restLabel(k){
+ if(viewer!==game.t)return 'Not your turn'
+ if(k==='wild'||/^c\d$/.test(k))return 'Find a match'
+ return ['safe','no','streak','boom'].includes(k)?'Keep it':'Not now'
 }
 function hand(){
  const g=game,h=g.hands[viewer],i=focusIndex,k=h[i],choice=phase==='choose',active=viewer===g.t
- const options=optionsFor(i),primary=options[0],other=1-viewer
- const text=choice?task.heading:active?'Your turn':'Waiting'
- const sub=choice?task.hint:!active?'Only NOW cards can be played.':k?rule(k):'Draw to finish your turn.'
- const stop=choice?'show=false;render()':'board()'
- const count=h.length
+ const options=optionsFor(i),primary=options[0],other=1-viewer,count=h.length
  const faces=h.map((x,n)=>{
   const pos=Math.max(-1,Math.min(1,(n-(count-1)/2)/Math.max(3,(count-1)/2)))
-  const match=n!==i&&active&&!choice&&k!=='bark'&&!legal(viewer,[k,x])
-  return '<div class="slot" style="--angle:'+pos*7+'deg;--fall:'+pos*pos*2.1+'vh">'+card(x,'focusCard('+n+',true)',i===n,match)+'</div>'
+  const set=primary&&primary.ix.includes(n)
+  return '<div class="slot" style="--i:'+n+';--angle:'+pos*6+'deg;--fall:'+(pos*pos*2).toFixed(2)+'">'+
+   card(x,'focusCard('+n+',true)',i===n,n!==i&&set).replace('<button','<button data-key="h'+n+'"')+'</div>'
  }).join('')
- return `<section class="tableHand${seat(viewer)}">
-  <div class="farSeat">${badge(other)}<div class="backs">${Array.from({length:Math.min(8,g.hands[other].length)},()=>card(null)).join('')}</div><strong>${g.hands[other].length}</strong></div>
-  <div class="playSurface">
-   ${deckButton(active&&!choice)}
-   <div class="landing">
-    <button class="drop" ${primary?'onclick="'+bind(primary.run)+'"':'disabled'} aria-label="${primary?.label||'Discard'}">
-     ${g.last&&!choice?card(g.last):'<div class="empty">'+paw+'</div>'}
-     <span>${primary?icon('play')+primary.label:'Discard'}</span>
-    </button>
-    ${options.length>1?'<div class="combos">'+options.slice(1).map(o=>action(o.label,o.run,'soft')).join('')+'</div>':''}
-   </div>
-   <aside class="inspector">${k?card(k):''}<div class="explain"><p>${sub}</p></div></aside>
-  </div>
-  <div class="felt ${active||choice?'':'offturn'}">
-   <div class="rim">${cue(viewer,text)}<span class="handCount">${count} cards</span>${btn('Hide',stop,'berry')}</div>
-   <div class="spread">${faces}</div>
-  </div>
+ const leave=choice?'show=false;render()':'board()'
+ const buttons=options.map((o,n)=>action(o.label,o.run,n?'extra':'go')).join('')||(k?'<button class="rest" disabled>'+restLabel(k)+'</button>':'')
+ return `<section class="tableHand${seat(viewer)} ${active||choice?'':'offturn'}" style="--n:${Math.max(2,count)}">
+  <div class="farSeat"><span data-key="p${other}">${face(other)}</span><div class="backs">${Array.from({length:Math.min(8,g.hands[other].length)},()=>card(null)).join('')}</div><b>${g.hands[other].length}</b></div>
+  <div class="playSurface" data-label="Drop to play">${deckButton(active&&!choice)}${playedPile(false)}</div>
+  <div class="tipRow">${choice?'<h2>'+task.heading+'</h2>':''}<aside class="tip">${k?'<div><b>'+title(k).replace(' (Curse)','')+'</b><p>'+(choice?task.hint:tip(k))+'</p></div>'+helpButtons(k):'<div><b>No cards</b><p>Draw one!</p></div>'}</aside></div>
+  <div class="spread">${faces}</div>
+  <div class="bar">${btn('Hide',leave,'hide plain')}${buttons}${active&&!choice?btn('Draw','draw()','draw'):''}</div>
  </section>`
+}
+// Keep the speech bubble pointing at the lifted card.
+function placeTip(){
+ const belt=app.querySelector('.spread'),bubble=app.querySelector('.tip'),pick=belt?.querySelector('.pick')
+ if(!pick)return
+ const row=bubble.parentElement,w=bubble.offsetWidth,room=row.clientWidth
+ const at=belt.offsetLeft-row.offsetLeft+pick.parentElement.offsetLeft+pick.offsetWidth/2-belt.scrollLeft
+ const left=Math.max(0,Math.min(room-w,at-w/2))
+ bubble.style.marginLeft=left+'px'
+ bubble.style.setProperty('--at',Math.max(28,Math.min(w-28,at-left))+'px')
 }
 // The hand is mirrored by CSS. Pointer deltas stay in screen space for the ghost.
 let drag=null
 function cancelDrag(){
  if(!drag)return
  drag.copy?.remove()
- if(drag.label)drag.label.innerHTML=drag.original
  drag.source.classList.remove('lifting')
  drag.surface.classList.remove('accepting','over')
  drag=null
@@ -155,6 +172,10 @@ function wireFan(){
  const cells=[...belt.querySelectorAll('.card')]
  const pick=cells[focusIndex]
  if(pick)belt.scrollLeft=pick.parentElement.offsetLeft+(pick.offsetWidth-belt.clientWidth)/2
+ placeTip();belt.onscroll=placeTip
+ // A hand that fits has nothing to scroll, so cards can lift in any direction.
+ const fits=belt.scrollWidth<=belt.clientWidth+2
+ belt.classList.toggle('fits',fits)
  let suppress=false
  belt.addEventListener('click',e=>{
   if(suppress&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation()}
@@ -170,21 +191,23 @@ function wireFan(){
   if(!drag||drag.id!==e.pointerId)return
   const d=drag,dy=(e.clientY-d.y)*(viewer?1:-1)
   if(!d.copy){
-   if(Math.abs(e.clientX-d.x)>12&&Math.abs(e.clientX-d.x)>dy){suppress=true;cancelDrag();return}
-   if(dy<12)return
+   const dx=Math.abs(e.clientX-d.x)
+   if(!fits&&dx>12&&dx>dy*1.6){suppress=true;cancelDrag();return}
+   if((fits?Math.hypot(dx,dy):dy)<12)return
    suppress=true
    if(!d.option){cancelDrag();focusCard(d.index,true);return}
    belt.setPointerCapture(e.pointerId)
    const face=d.source.cloneNode(true)
-   face.removeAttribute('onclick');face.setAttribute('aria-hidden','true')
+   face.removeAttribute('onclick');face.removeAttribute('data-key');face.setAttribute('aria-hidden','true')
    face.className='card carried'+seat(viewer)
    d.source.classList.add('lifting')
-   d.label=surface.querySelector('.drop>span')
-   d.original=d.label.innerHTML
-   d.label.innerHTML=icon('play')+d.option.label
-   d.copy=face;app.append(face);surface.classList.add('accepting')
+   surface.dataset.label=d.option.label
+   d.copy=face;d.lastX=e.clientX;d.swing=0;app.append(face);surface.classList.add('accepting')
   }
   d.copy.style.left=e.clientX+'px';d.copy.style.top=e.clientY+'px'
+  // The card swings behind the finger.
+  d.swing=d.swing*.8+Math.max(-22,Math.min(22,(e.clientX-d.lastX)*1.6))*.2;d.lastX=e.clientX
+  d.copy.style.rotate=(motionOK()?d.swing:0).toFixed(1)+'deg'
   const box=surface.getBoundingClientRect(),deck=surface.querySelector('.drawStack').getBoundingClientRect()
   const onDeck=e.clientX>=deck.left&&e.clientX<=deck.right&&e.clientY>=deck.top&&e.clientY<=deck.bottom
   d.hot=!onDeck&&e.clientY>=box.top&&e.clientY<=box.bottom&&e.clientX>=box.left&&e.clientX<=box.right
@@ -204,12 +227,12 @@ function wireFan(){
 let responseFrame=0
 function showResponse(){
  const current=task,bar=app.querySelector('.timeLeft')
- let last=performance.now(),remaining=4500
+ let last=performance.now(),remaining=6000
  function tick(now){
   if(task!==current||phase!=='reply')return
   if(!document.hidden&&!helper&&!playing){
    remaining-=Math.min(125,now-last)
-   bar.style.transform='scaleX('+Math.max(0,remaining/4500)+')'
+   bar.style.transform='scaleX('+Math.max(0,remaining/6000)+')'
    if(remaining<=0)return current.actions[0][1]()
   }
   last=now
@@ -217,24 +240,16 @@ function showResponse(){
  }
  responseFrame=requestAnimationFrame(tick)
 }
-function dialogActions(locked,reveal){
- if(locked)return action('Reveal',reveal,'gold')
- if(phase==='reply'){
-  return action('<span aria-hidden="true">✋</span> Check Nope',task.actions[1][1],'berry interrupt')+
-    '<div class="track"><div class="timeLeft"></div></div>'
- }
- let buttons=task.actions.map(([name,fn],i)=>action(name,fn,i?'':'gold')).join('')
- if(task.privateView&&!['peek','check'].includes(phase))buttons+=btn('Hide','show=false;render()','soft')
- return buttons
-}
-function promptLabel(locked){
- if(locked)return 'Peek here'
- return ({won:'Winner',reply:'Optional stop',saved:'Safe!',target:'Choose',request:'Choose',insert:'Hide the card',give:'Choose',check:'Your choice',future:'Your peek',shared:'Your peek',peek:'Your card'})[phase]||'Your move'
+const timed=(label,fn)=>'<button class="go timed" onclick="'+bind(fn)+'"><i class="timeLeft"></i><span>'+controlIcon(label)+label+'</span></button>'
+function dialogActions(locked,reveal,saved){
+ if(locked)return action(saved?'Hide it':'Look',reveal,'go')
+ if(phase==='reply')return timed('OK',task.actions[0][1])+action('Nope?',task.actions[1][1],'stop interrupt')
+ return task.actions.map(([name,fn],i)=>action(name,fn,name==='Nope!'?'stop':i?'plain':'go')).join('')
 }
 // The drawer keeps the turn until the picture is safely face down.
 function revealDraw(p,k,next){
  phase='drawPeek';viewer=p;show=true
- let held=false,returning=false,remaining=3500,last=performance.now(),started=last
+ let held=false,returning=false,remaining=4000,last=performance.now(),started=last
  const current=task={k,complete(){
   if(task!==current)return
   cancelAnimationFrame(responseFrame)
@@ -243,6 +258,7 @@ function revealDraw(p,k,next){
   next()
  }}
  render()
+ if(danger()){fx('pop',.05,.55);shake()}
  const face=app.querySelector('.peekFace .card'),bar=app.querySelector('.drawView .timeLeft')
  function tuck(){
   if(returning||task!==current)return
@@ -263,11 +279,12 @@ function revealDraw(p,k,next){
  }
  face.onpointercancel=face.onlostpointercapture=()=>{held=false}
  face.onclick=e=>{if(e.detail===0)tuck()}
+ app.querySelector('.drawView .timed').onclick=tuck
  function tick(now){
   if(task!==current||returning)return
   if(!held&&!helper&&!playing&&!document.hidden){
    remaining-=Math.min(125,now-last)
-   bar.style.transform='scaleX('+Math.max(0,remaining/3500)+')'
+   bar.style.transform='scaleX('+Math.max(0,remaining/4000)+')'
    if(remaining<=0)return tuck()
   }
   last=now
@@ -275,39 +292,61 @@ function revealDraw(p,k,next){
  }
  responseFrame=requestAnimationFrame(tick)
 }
+// Everyone hears about an explosion, but a Streaking Kitten keeps it secret.
+function danger(){
+ if(phase!=='drawPeek')return false
+ return task.k==='impl'&&game.up||task.k==='boom'&&!game.hands[viewer].includes('streak')
+}
+// The table stays in view behind every prompt, but can't be tapped.
+const backdrop=()=>table().replace('class="board"','class="board" inert')
 function drawView(){
- // Keep the board visible but prevent taps from drawing a second card.
- const boardMarkup=table().replace('class="board"','class="board" inert')
- app.innerHTML=boardMarkup+`<div class="drawView${seat(viewer)}">
-  <div class="who">${badge(viewer)}${viewer?'Eli’s card':'Your card'}</div>
+ const bang=danger()
+ app.innerHTML=backdrop()+`<div class="screen drawView${seat(viewer)} ${bang?'bang':''}">
+  <h2>${bang?'Boom!':'New card!'}</h2>
   <div class="peekFace">${card(task.k,'void 0')}</div>
-  <div class="track"><div class="timeLeft"></div></div>
+  <p>${!bang?tip(task.k):task.k==='impl'?'Nothing can stop it!':game.hands[viewer].includes('safe')?'Quick, use your Defuse!':'Oh no! No Defuse!'}</p>
+  <div class="bar">${timed('OK',()=>{})}</div>
  </div>`
  addCardHelp()
  const face=app.querySelector('.peekFace .card')
  face.setAttribute('aria-label','Hide '+title(task.k))
  face.parentElement.insertAdjacentHTML('beforeend','<div class="tucked">'+card(null)+'</div>')
 }
+let shownTask=null
 function render(){
  cancelDrag()
  cancelAnimationFrame(responseFrame)
  closeHelp()
+ const spots=whereabouts()
+ if(phase!=='board')document.querySelector('.banner')?.remove()
  callbacks=[];app.scrollTop=0
- if(phase==='board'){app.innerHTML=table();return}
- if(phase==='drawPeek')return drawView()
- if(phase==='hand'||(phase==='choose'&&show)){app.innerHTML=hand();addCardHelp();wireFan();return}
+ document.body.dataset.deck=game.mode
+ setMood(phase==='won'?'win':danger()?'boom':viewer?'eli':'you')
+ if(phase==='board')app.innerHTML=table()
+ else if(phase==='drawPeek')drawView()
+ else if(phase==='hand'||(phase==='choose'&&show)){app.innerHTML=hand();wireFan()}
+ else prompt()
+ glide(spots)
+}
+function prompt(){
  const locked=task.privateView&&!show
+ const saved=locked&&phase==='insert'&&task.heading.startsWith('Defused')
  const reveal=()=>{show=true;focusIndex=0;render()}
- const actions=dialogActions(locked,reveal)
- app.innerHTML=`<div class="screen${seat(viewer)} ${phase==='reply'?'responding':''}"><div class="dialog ${phase} ${locked?'locked':'visible'}">
- ${cue(viewer,promptLabel(locked))}
- <h2>${locked?'Ready to peek?':task.heading}</h2>
- <div class="body">${locked?card(null):task.body()}</div>
- <p>${locked?'Ask the other player to look away.':task.hint}</p>
- <div class="row">${actions}</div></div></div>`
+ const actions=dialogActions(locked,reveal,saved),fresh=shownTask!==task
+ shownTask=task
+ app.innerHTML=(phase==='won'?'':backdrop())+`<div class="screen${seat(viewer)} ${phase} ${fresh?'fresh':''}"><div class="dialog ${phase} ${locked?'locked':'visible'} ${saved?'rescued':''}">
+ ${locked||['reply','check','target','blind','blindReply','peek'].includes(phase)?cue(viewer):''}
+ <h2>${task.heading}</h2>
+ <div class="body">${saved?card('safe'):locked?card(null):task.body()}</div>
+ <p>${saved?'Now hide the kitten. No peeking!':locked?'Only you can look!':task.hint}</p>
+ <div class="bar">${actions}</div></div></div>`
  if(!locked)addCardHelp()
  if(phase==='reply')showResponse()
- if(phase==='won')celebrate()
+ if(fresh&&phase==='won')confetti(['#ffd23f','#ff5d8f','#3ecf8e','#4aa8ff','#fff'],70)
+ if(fresh&&saved)confetti(['#3ecf8e','#bdf7d4','#ffd23f'],30)
+}
+function winner(p,k){
+ return '<div class="winner"><svg class="crown" viewBox="0 0 60 42" aria-hidden="true"><path d="M6 37 3 11l14 10L30 4l13 17 14-10-3 26z" fill="#ffcf2e" stroke="#241531" stroke-width="4" stroke-linejoin="round"/></svg>'+face(p)+'<div class="fallen">'+card(k)+'</div></div>'+scores()
 }
 function hideSecrets(){
  resetVoice()
@@ -317,9 +356,6 @@ function hideSecrets(){
 }
 window.addEventListener('blur',hideSecrets)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSecrets()})
-function motionOK(){
- return !matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 function animateDeal(){
  if(!motionOK()||!Element.prototype.animate)return
  const pile=app.querySelector('.drawStack .card').getBoundingClientRect()
@@ -337,35 +373,24 @@ function animateDeal(){
   }
  }
 }
-function celebrate(){
- if(!motionOK())return
- const layer=document.createElement('div')
- layer.className='confetti'
- for(let i=0;i<42;i++){
-  const s=document.createElement('i')
-  s.style.cssText='left:'+Math.random()*100+'%;background:'+colors[i%5]+';animation-delay:'+Math.random()*.7+'s;--drift:'+(Math.random()*24-12)+'vw'
-  layer.append(s)
- }
- app.querySelector('.screen').append(layer)
-}
-
+// The thumb is the kitten itself, sliding along the pile.
 function depthChooser(max){
  const stops=[...new Set([0,Math.round(max/2),max])]
  return `<div class="depth">
-  <output id="depthLabel" for="position">Top · 1 / ${max+1}</output>
+  <output id="depthLabel" for="position">Next card!</output>
   <input type="range" min="0" max="${max}" value="0" id="position" aria-label="Secret position" oninput="setDepth(this.value)">
-  <div class="row">${stops.map(i=>btn(i===0?'Top':i===max?'Bottom':'Middle','setDepth('+i+')','soft')).join('')}</div>
+  <div class="row">${stops.map(i=>btn(i===0?'Top':i===max?'Bottom':'Middle','setDepth('+i+')','plain')).join('')}</div>
  </div>`
 }
 function setDepth(value){
  const slider=app.querySelector('#position'),n=Number(value),max=Number(slider.max)
  slider.value=n
- const text=(n===0?'Top':n===max?'Bottom':'Card')+' · '+(n+1)+' / '+(max+1)
+ const text=n===0?'Next card!':n===max?'Very last card':n+(n===1?' card':' cards')+' before it'
  slider.setAttribute('aria-valuetext',text)
  app.querySelector('#depthLabel').textContent=text
 }
 function requestFan(list){
- return '<input id="want" type="hidden" value="'+list[0]+'"><div class="requestFan">'+
+ return '<input id="want" type="hidden" value="'+list[0]+'"><div class="requestFan '+(list.length>20?'many':'')+'">'+
   list.map((k,i)=>card(k,'pickRequest(this)',i===0)).join('')+'</div>'
 }
 function pickRequest(face){

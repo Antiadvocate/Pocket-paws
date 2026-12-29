@@ -44,17 +44,15 @@ function turnCue(delay=.24){
 function shuffleSound(){
  for(let j=0;j<5;j++)fx('shuffle',j*.09,1.12+j*.08,.66)
 }
-function soundLabel(){
- return icon(soundOn?'hear':'quiet')+(soundOn?'Sound on':'Sound off')
-}
 function toggleEffects(button){
  soundOn=!soundOn
  try{localStorage.pawsEffects=soundOn?'on':'off'}catch{}
- button.innerHTML=soundLabel()
- button.setAttribute('aria-pressed',String(soundOn))
+ button.setAttribute('aria-checked',String(soundOn))
  if(soundOn){unlock();fx('kit')}else silence()
 }
 document.addEventListener('click',unlock,true)
+// Every button answers with the same soft tick.
+document.addEventListener('click',e=>{if(e.target.closest('button'))fx('flick',0,1.9,.22)},true)
 document.addEventListener('touchend',unlock,{capture:true,passive:true})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()})
 window.addEventListener('pagehide',silence)

@@ -1,8 +1,8 @@
 # Pocket Paws
 
-A two-player card game for one iPad. Sit across from each other in landscape and follow the glowing edge. Tap your fan to see your hand, then drag a card to the table or tap the card and the glowing pile. Tap the deck to draw. Hold the new card to look longer or tap it to hide it.
+A two-player card game for one iPad. Sit across from each other in landscape. The whole table turns blue on your turn and pink on Eli’s, so the colour shows who should tap. Tap your fan to see your hand, tap a card to lift it, then tap **Play**. Matching cards lift together. You can also drag a card onto the table. Tap **Draw** to finish. Hold the new card to look longer or tap it to hide it.
 
-The other player needs to look away during private peeks. The yellow movie button shows a silent explanation. For spoken hints, connect headphones and test the greeting in **Eli’s audio**. Tap the green check only if the greeting stays in the headphones. Speech uses a local English voice when available.
+The other player needs to look away during private peeks. Card colours show what kind of card it is, and the yellow movie button shows a silent explanation. For spoken hints, connect headphones and test the greeting under **Eli’s headphones** in Settings or Pause. Tap the green check only if the greeting stays in the headphones. Speech uses a local English voice when available.
 
 See the [family table guide](Pocket-Paws-guide.pdf) for deck counts and rules.
 
@@ -19,14 +19,17 @@ Open [the game](http://127.0.0.1:3000/) on the same computer. For offline iPad p
 ## Make changes
 
 - Edit `cards.txt` and `play.js` for card data and rules.
-- Edit `game.html`, `style.css` and `ui.js` for the table and touch controls.
-- Edit `help.js` for picture demos and speech. Sound effects live in `effects/` and play through `sound.js`.
+- Edit `game.html`, `style.css` and `ui.js` for the screens and touch controls. Sizes use `--u`, one hundredth of the short side of a landscape iPad. Card colours are the `suits` list in `game.html`.
+- Edit `table.js` for the moving background and card motion. It respects Reduce Motion.
+- Edit `help.js` for the one-line card tips, picture demos, settings and speech. Sound effects live in `effects/` and play through `sound.js`.
 - Run `python3 build.py` to regenerate `public/index.html` and `public/counts.csv` using the Python standard library. Bundle those outputs with source changes. Increment the cache version in `public/worker.js` when releasing changed assets.
+- The source art is in `art/`. After changing `art/friends.png`, install Pillow, NumPy and SciPy and run `python3 cutout.py`.
+- The fonts in `fonts/` are Lilita One and Fredoka, both under the SIL Open Font License.
 - To regenerate the PDF, install ReportLab and run `python3 printguide.py`.
 
 ## Test
 
-With the local server running, install the Python Playwright package and make Chromium available at `/usr/bin/chromium`. In a second terminal, run
+With the local server running, install the Python Playwright package and make Chromium available at `/usr/bin/chromium`, or set `CHROMIUM` to its path. In a second terminal, run
 
 ```sh
 python3 test.py

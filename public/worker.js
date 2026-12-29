@@ -1,5 +1,5 @@
-const cacheName='pocket-paws-v9'
-const files=['./','./index.html','./friends.png','./table.png','./icon.png','./manifest.webmanifest']
+const cacheName='pocket-paws-v10'
+const files=['./','./index.html','./friends.webp','./icon.png','./manifest.webmanifest']
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName)
  .then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys()

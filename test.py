@@ -1,8 +1,9 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
+import os
 
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
     page=b.new_page(viewport={'width':1024,'height':740},has_touch=True)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
@@ -10,15 +11,27 @@ with sync_playwright() as p:
     page.get_by_text('Ready offline',exact=False).wait_for(timeout=10000)
     page.context.set_offline(True)
     page.reload()
-    page.evaluate("""async()=>{for(let src of ['table.png','friends.png']){
+    # Idle sways never settle, so play each looping animation once.
+    page.add_style_tag(content='*,*::before,*::after{animation-iteration-count:1!important}')
+    page.set_default_timeout(8000)
+    page.evaluate("""async()=>{for(let src of ['friends.webp','icon.png']){
         let img=new Image();img.src=src;await img.decode()
     }}""")
-    page.get_by_text('Rules & counts').tap()
+    assert page.evaluate("document.fonts.check('20px Lilita')&&document.fonts.check('600 20px Fredoka')")
+    page.get_by_text('How to play').tap()
+    assert page.locator('.step').count()==4
+    page.get_by_text('Cards',exact=True).tap()
+    assert page.evaluate("new Set([...document.querySelectorAll('.suit [data-face]')].map(c=>c.dataset.face)).size===ids.length")
+    page.get_by_text('Grown-ups').tap()
     assert page.locator('#rows tr').count()==32
     page.locator('#box').select_option('2')
     assert page.locator('#rows tr').count()==10
-    page.get_by_text('Back',exact=True).first.tap()
-    page.get_by_text('Deal cards').tap()
+    page.get_by_label('Back').tap()
+    page.locator('.deckBox').nth(1).tap()
+    assert page.evaluate("mode===1&&localStorage.pawsMode==='1'")
+    page.locator('.deckBox').nth(3).tap()
+    page.get_by_text('Play',exact=True).tap()
+    assert page.locator('.banner').count()==1
     assert page.locator('.zone .back').count()==16
     assert page.evaluate("game.deck.length===83")
     page.locator('.active .handFan').first.tap()
@@ -46,7 +59,7 @@ with sync_playwright() as p:
     page.locator('.drawView .watch').tap()
     page.wait_for_timeout(3800)
     assert page.evaluate("phase==='drawPeek'&&game.t===0")
-    page.locator('.helper .gold').tap()
+    page.locator('.helper .go').tap()
     page.locator('.peekFace button.card').tap()
     page.wait_for_function("phase==='board'",timeout=2000)
     assert page.evaluate("phase==='board'&&game.t===1")
@@ -54,9 +67,10 @@ with sync_playwright() as p:
     assert page.evaluate("phase==='board'&&game.t===0&&game.hands[1].at(-1)==='skip'")
     assert not page.locator('.drawView').count()
     page.evaluate("""()=>{start();game.t=1;game.hands=[['no'],['alter5','attack']];board()}""")
-    for name in ['Show hand','Play card','Reveal']:
+    for name in ['Show hand','Play','Look']:
         page.locator('.active .handFan').first.tap() if name=='Show hand' else page.get_by_text(name,exact=True).tap()
     assert page.locator('.lineup .card').count()==5
+    assert page.evaluate("document.body.dataset.mood==='eli'")
     top=page.evaluate('game.deck[4]')
     page.locator('.lineup .card').last.tap()
     page.get_by_text('Done',exact=True).tap()
@@ -87,27 +101,39 @@ with sync_playwright() as p:
         return results.every(Boolean)
     }""")
     js("menu()")
+    page.locator('#gear').tap()
     page.locator('#effects').tap()
     assert js("!soundOn && !sources.size && localStorage.pawsEffects==='off'")
     page.locator('#effects').tap()
     assert js("soundOn && localStorage.pawsEffects==='on'")
+    # Restarting a round takes two taps, and pausing keeps it.
+    js("start()")
+    page.locator('.pause').tap()
+    js("game.log='same round'")
+    page.locator('#again').tap()
+    assert js("game.log==='same round'")
+    page.locator('#again').tap()
+    assert js("game.log==='First turn'&&!helper&&phase==='board'")
+    page.locator('.pause').tap()
+    page.get_by_text('Continue',exact=True).tap()
+    assert js("!helper&&phase==='board'")
     page.emulate_media(reduced_motion='reduce')
     for w,h in [(1024,660),(1180,820),(1366,1024),(1024,768),(820,1180)]:
         page.set_viewport_size({'width':w,'height':h})
         for seat in (0,1):
             visible=js("""p=>{
               mode=3;start();game.t=p;game.hands[p]=['bottom','garbage','now','target','swap','impl','personal','share'];openHand(p)
-              return [...document.querySelectorAll('.spread .card,button.drawStack,.rim .berry')].filter(c=>{
+              return [...document.querySelectorAll('.spread .card,button.drawStack,.bar button')].filter(c=>{
                 let b=c.getBoundingClientRect()
                 return c.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
               }).length
             }""",seat)
-            assert visible>=(10 if w>h else 6),(w,h,seat,visible)
+            assert visible==12,(w,h,seat,visible)
             js("game.hands[game.t]=Array(21).fill('see');game.fresh[game.t]=20;openHand(game.t)")
             assert js("""()=>{
               const belt=document.querySelector('.spread')
               const c=belt.querySelector('.pick'),b=c.getBoundingClientRect()
-              return belt.scrollLeft>0 && c.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+              return c.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
                 && app.scrollWidth<=app.clientWidth+2
             }"""),(w,h,seat)
         print(w,h,'both hands accessible')
@@ -122,7 +148,7 @@ with sync_playwright() as p:
         assert js("focusIndex===0")
         card='.spread .slot:nth-child(2) button'
         origin=center(card)
-        target=center('.drop')
+        target=center('.playSurface .pile')
         page.mouse.move(*origin)
         page.mouse.down()
         page.mouse.move(*target,steps=8)
@@ -137,16 +163,43 @@ with sync_playwright() as p:
         assert js("phase==='reply'&&game.last==='skip'&&game.hands[game.t].length===7")
         js("board();openHand(game.t)")
         page.locator('.spread .slot:nth-child(2) button').tap()
-        page.locator('.drop').tap()
+        page.locator('.bar .go').tap()
         assert js("phase==='reply'&&game.last==='see'")
         js("game.deck=['safe','see','mark','boom'];insert(game.t,'mix','Choose',board)")
         assert not page.locator('#position').count()
-        page.get_by_text('Reveal',exact=True).tap()
+        page.get_by_text('Look',exact=True).tap()
         page.get_by_text('Middle',exact=True).tap()
         page.get_by_text('Put it back',exact=True).tap()
         assert js("game.deck[2]==='mix'&&phase==='board'")
         js("steal(game.t,'trio')")
         page.locator('.requestFan [data-face=safe]').tap()
         assert js("document.querySelector('#want').value==='safe'")
+    # Matching cards lift together and one button plays the pair.
+    js("start();game.t=0;game.hands=[['c1','skip','c1'],['safe']];board();openHand(0);focusCard(0)")
+    assert page.locator('.slot .match').count()==1 and page.locator('.slot .pick').count()==1
+    page.get_by_text('Steal',exact=True).tap()
+    assert js("phase==='reply'&&game.hands[0].join()==='skip'")
+    # OK lets a card happen without waiting for the clock.
+    page.locator('.timed').tap()
+    assert js("phase==='peek'&&!show")
+    page.get_by_text('Look',exact=True).tap()
+    page.get_by_text('OK',exact=True).tap()
+    assert js("phase==='board'&&game.hands[0].includes('safe')")
+    # Only cards that can be played offer a way to play them.
+    js("game.hands[0]=['safe','c1'];board();openHand(0)")
+    assert page.locator('.bar .rest').is_disabled() and not page.locator('.bar .go').count()
+    # An explosion is loud, unless a Streaking Kitten is keeping it secret.
+    for hand,loud in [("['safe']",True),("['safe','streak']",False)]:
+        js("game.t=0;game.left=1;game.hands[0]="+hand+";game.deck.unshift('boom');board();draw()")
+        assert js("document.body.dataset.mood==='boom'")==loud and page.locator('.bang').count()==loud
+        js("task.complete()")
+        assert js("phase")==('insert' if loud else 'board')
+    # Prompts and long lists must fit the screen from either seat.
+    for w,h in [(1180,820),(1024,768),(1366,1024),(820,1180)]:
+        page.set_viewport_size({'width':w,'height':h})
+        for seat in (0,1):
+            for name,setup in [('request',"steal(p,'trio')"),('insert',"insert(p,'boom','Defused!',board);show=true;render()"),('future',"look(p,'alter5');show=true;render()"),('won',"win(1-p,'boom')"),('reply',"game.last='share';reply(1-p,'share',p)")]:
+                bad=js("(p)=>{mode=3;start();game.t=p;"+setup+";const r=[...app.querySelectorAll('.dialog button,.dialog h2')].map(e=>e.getBoundingClientRect());const f=app.querySelector('.requestFan');return r.filter(b=>b.left<0||b.top<0||b.right>innerWidth+1||b.bottom>innerHeight+1).length+(f&&f.scrollHeight>f.clientHeight+2?100:0)}",seat)
+                assert not bad,(name,w,h,seat,bad)
     assert not errors,errors
     print('Offline assets, effects, drag, cancel, tap, deck and expansion tests passed')

@@ -1,53 +1,83 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pocket Paws</title><meta name="theme-color" content="#50294b"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
-<style>GAME_STYLE</style></head><body><main id="app"></main><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Pocket Paws</title><meta name="theme-color" content="#2b1a5e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pocket Paws"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
+<style>GAME_STYLE</style></head><body data-mood="menu"><canvas id="swirl" aria-hidden="true"></canvas><main id="app"></main><script>
 const db=CARD_DATA,app=document.querySelector('#app'),names=['You','Eli']
 const captions=['I landed butter-side up!','One small step for a kitten.','Caught red-pawed!','I grew this hat myself.','Forecast calls for naps.']
 const families=['Toast Cat','Moon Cat','Berry Cat','Mint Cat','Cloud Cat']
 families.forEach((n,i)=>db['c'+i]=[n,[],captions[i]+' Match this cat to steal.'])
-const colors=['#ffbd79','#bdb2ff','#ffa9b9','#8de0be','#9cd8f7']
-const tint={boom:'#ff8160',safe:'#a6e48a',attack:'#ffbd56',no:'#ff9f99',mix:'#c3b3ff',see:'#ffafcd',skip:'#88d7f1',favor:'#f4ce8c',wild:'#ffe072'}
+// Colour means the same thing on every card, so nobody has to read to know what kind it is.
+const suits=[
+ {id:'danger',tone:'#33203f',name:'Uh-oh!',keys:['boom','impl','bark']},
+ {id:'guard',tone:'#23b26a',name:'Stay safe',keys:['safe','streak','tower']},
+ {id:'halt',tone:'#e32b4b',name:'Stop them',keys:['no']},
+ {id:'attack',tone:'#f5791f',name:'Attack',keys:['attack','target','personal']},
+ {id:'skip',tone:'#2a8df0',name:'Skip',keys:['skip','rev','super','bottom','bury']},
+ {id:'peek',tone:'#8a4be8',name:'Peek',keys:['see','five','alter','alter5','now','share']},
+ {id:'stir',tone:'#0fa3a3',name:'Mix it up',keys:['mix','swap','garbage','bomb','pot']},
+ {id:'grab',tone:'#ee4f9b',name:'Grab',keys:['favor','mark','curse','take']},
+ {id:'cat',tone:'#f2b01e',name:'Match two',keys:['wild','c0','c1','c2','c3','c4']}
+]
+const catTones={wild:'#f2b01e',c0:'#d98a3d',c1:'#6f74e0',c2:'#f0607c',c3:'#4cb56b',c4:'#58b4ea'}
+const family=k=>{const s=suits.find(s=>s.keys.includes(k));return catTones[k]?{...s,tone:catTones[k]}:s}
 db.curse[0]='Sleepy Spell (Curse)'
 const paw='<svg viewBox="0 0 100 100" fill="currentColor"><ellipse cx="18" cy="40" rx="10" ry="14" transform="rotate(-25 18 40)"/><ellipse cx="39" cy="24" rx="10" ry="15"/><ellipse cx="63" cy="24" rx="10" ry="15"/><ellipse cx="83" cy="41" rx="10" ry="14" transform="rotate(25 83 41)"/><path d="M19 73Q50 11 81 73Q89 97 52 85Q12 97 19 73"/></svg>'
 function btn(title,fn,cl=''){return `<button class="${cl}" onclick="${fn}">${controlIcon(title)}${title}</button>`}
 let score=[0,0],mode=3,offline='Checking offline access…',game=null
-try{score=JSON.parse(localStorage.pawsScore||'[0,0]')}catch{}
-function scores(){return `<div class="score"><b>You · ${score[0]}</b><span class="tag">★</span><b>Eli · ${score[1]}</b></div>`}
-const modes=['Quick','Classic','Mix','All In']
+try{score=JSON.parse(localStorage.pawsScore||'[0,0]');mode=Number(localStorage.pawsMode??3)}catch{}
+if(!(mode>=0&&mode<=3))mode=3
+function scores(){return `<div class="score" aria-label="You ${score[0]}, Eli ${score[1]}">${face(0)}<b>${score[0]}</b><i>${paw}</i><b>${score[1]}</b>${face(1)}</div>`}
+GAME_TABLE
 GAME_LOGIC
 GAME_UI
 GAME_HELP
 GAME_SOUND
-function guide(){
- app.innerHTML=`<div class="guide"><div class="row"><h2>Rules & card counts</h2>${btn('Back','menu()','dark')}</div>
- <div class="rules"><p><b>At the table</b> · Sit across the long edges in landscape, Eli at the top. Shield your side or ask the other player to look away before revealing cards. Tap Hide when finished. A shared screen can’t block someone’s view.</p>
- <p><b>Follow the glow</b> · Play when your side lights up. Tap the fan of cards to look at your hand, or tap the paw deck in the middle to draw and finish. Look away while your rival draws. The new card faces the drawer for a few seconds. Hold it to look longer or tap to hide it. Help pauses the timer. The new card stays selected in your hand. Tap your dimmed fan if you need a peek between turns. When a cat appears beside a special choice, that player makes the choice.</p>
- <p><b>Red hand</b> · Do nothing to let a play go through. To stop the timer and look for a Nope, tap the red hand on your side. The timer pauses while you watch or listen to card help.</p>
- <p><b>Listen for your turn</b> · A kitten meows for Eli. Two knocks mean the Moon Cat plays. The sound switch on the main menu controls effects separately from spoken hints. Both use your iPad’s current audio output.</p>
- <p><b>Helping Eli</b> · Tap a card, then the yellow movie icon for silent examples. The berry and moon pictures stand for Eli and you. For spoken hints, connect headphones and open Eli’s audio from the menu. Play the greeting. Tap the green check if only Eli heard it. On Eli’s side, tap the blue speaker to hear a card or the square to stop. Changing cards or hiding the hand stops reading. Recheck headphones whenever the sound output changes. The game can’t guarantee the sound stays private. Speech uses a local English voice when available.</p>
+const steps=[
+ ['see','Look','Tap your cards. No peeking at each other’s!'],
+ ['mix','Play','Play a card if you want to. Or don’t!'],
+ ['bottom','Draw','Draw one card. Now your turn is over.'],
+ ['boom','Don’t go boom!','A Defuse saves you. Last one standing wins!']
+]
+function guide(tab=0){
+ const pages=[
+  ()=>`<div class="steps">${steps.map(([k,h,t],i)=>`<div class="step"><i>${i+1}</i>${art(k)}<h3>${h}</h3><p>${t}</p></div>`).join('')}</div>
+   <p class="hint">${icon('movie')} Tap the movie button beside any card to see how it works.</p>`,
+  ()=>suits.map(s=>`<section class="suit" style="--c:${s.tone}"><h3>${s.name}</h3><div>${s.keys.map(k=>card(k,"movie('"+k+"',0)")).join('')}</div></section>`).join(''),
+  grownUps]
+ app.innerHTML=`<div class="guide"><header><div class="tabs" role="tablist">${['How to play','Cards','Grown-ups'].map((n,i)=>`<button role="tab" aria-selected="${tab===i}" onclick="guide(${i})">${n}</button>`).join('')}</div>
+ <button class="corner" aria-label="Back" onclick="menu()">${icon('close')}</button></header><div class="page page${tab}">${pages[tab]()}</div></div>`
+ if(tab===2)filterRows()
+}
+function grownUps(){
+ return `<div class="rules"><p><b>At the table</b> · Sit across the long edges in landscape, Eli at the top. Shield your side or ask the other player to look away before revealing cards. Tap Hide when finished. A shared screen can’t block someone’s view.</p>
+ <p><b>Whose turn?</b> · The whole table changes colour. Blue is yours and pink is Eli’s. The same goes for prompts, so the colour always shows who should tap. Tap your fan of cards to look at your hand, or tap the paw deck in the middle to draw and finish. Look away while your rival draws. The new card faces the drawer for a few seconds. Hold it to look longer or tap to hide it. Help pauses the timer. The new card stays selected in your hand. Tap your dimmed fan if you need a peek between turns.</p>
+ <p><b>Nope?</b> · When a card is played, the other player can tap OK or do nothing to let it happen. The colour drains from the OK button as time runs out. Tap the red Nope? button to stop the clock and check for a Nope. The timer pauses while you watch or listen to card help.</p>
+ <p><b>Listen for your turn</b> · A kitten meows for Eli. Two knocks mean the Moon Cat plays. The Sounds switch in Settings or Pause controls effects separately from spoken hints. Both use your iPad’s current audio output.</p>
+ <p><b>Helping Eli</b> · Card colours show what kind of card it is, as listed under Cards. Tap a card, then the yellow movie button for silent examples. The berry and moon pictures stand for Eli and you. For spoken hints, connect headphones and open Eli’s headphones from Settings or Pause. Play the greeting. Tap the green check if only Eli heard it. On Eli’s side, tap the blue speaker to hear a card or the square to stop. Changing cards or hiding the hand stops reading. Recheck headphones whenever the sound output changes. The game can’t guarantee the sound stays private. Speech uses a local English voice when available.</p>
  <p><b>On your turn</b> · Play any number of actions, then draw once to finish. You can draw straight away. A pair with the same title steals at random. Three matching cards let you request a specific card, with no reward if it’s missing. A Nope cancels a play, and another Nope restores it.</p>
  <p><b>Classic</b> · Set aside all six Defuses and four Exploding Kittens. Give each player one Defuse. Shuffle two more Defuses into the 46 other cards, deal seven each, then shuffle one kitten into the pile of 34. Quick removes 11 random cards before adding the kitten. A Defuse is used automatically. Secretly choose where to put the kitten back. Last player standing wins.</p>
  <p><b>Mix</b> · Our house deck swaps 12 random non-Defuse cards before dealing for two Feral Cats and one each of Reverse, Super Skip, Targeted Attack, Draw from the Bottom, See ×5, Alter ×3, Swap, Catomic Bomb, Share and Bury. </p>
  <p><b>All In</b> · All three expansions with a single base deck. You start with eight cards each. Six cards go under the Tower, and 83 go in the pile including one Exploding and one Imploding Kitten. We reserve duplicate cards for the Tower so you can play every effect. A face-up Imploding Kitten shows when it reaches the top.</p>
- <p><b>Your hand</b> · Tap a card in your fan to lift it. Tap the glowing play pile, or drag the card onto the wooden table. Slide along the fan for more cards. Drop a card back on your hand to cancel. Pair and Trio automatically use matching cards, including Feral Cats when needed. Tap a Feral Cat to read about it, then choose the other cat to use the wild card. You can inspect the discard pile from the active side. To play Alter the Future NOW out of turn, open your hand between actions before the other player draws.</p>
+ <p><b>Your hand</b> · Tap a card in your fan to lift it, then tap Play. You can also drag the card onto the table. Drop it back on your hand to cancel. Matching cards lift together. Steal uses two and Ask for a card uses three, including Feral Cats when needed. Tap a Feral Cat to read about it, then choose the other cat to use the wild card. Tap the last played card to see what it does. Lasting effects appear as small pictures beside their owner. To play Alter the Future NOW out of turn, open your hand between actions before the other player draws.</p>
  <p><b>House rules</b> · Sleepy Spell is the family version of Curse. Blind picks and blind Defuses are random. A blind Nope attempt risks one card. If I’ll Take That redirects a draw, the recipient resolves it, including an Imploding Kitten. A matched pair steals randomly even if a card is marked. The Tower redirects steals until its stash runs out. A Targeted Attack may target either player.</p>
  <p><b>Special setups</b> · With Streaking use two Exploding Kittens for two players. With both Streaking and Imploding use one Exploding and one Imploding. The Imploding two-player variant also uses one of each. Recipes uses its own recipe lists.</p></div>
+ <h3>Card counts</h3>
  <p>Each column is a complete box inventory. Original and NSFW have the same counts, shown once as Base. The five matching families here are Toast, Moon, Berry, Mint and Cloud. Recipes has four families. A × number in a name describes an effect.</p>
  <div class="row"><input id="q" placeholder="Find a card" aria-label="Find a card" oninput="filterRows()"><select aria-label="Box" id="box" onchange="filterRows()"><option value="-1">All boxes</option>${['Base · either edition','Imploding','Streaking','Barking','Recipes for Disaster'].map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')}</select></div>
  <p>Impl = Imploding · Str = Streaking · Bark = Barking · RFD = Recipes for Disaster</p>
  <div class="scroll"><table><thead><tr><th>Card & effect</th><th>Base</th><th>Impl</th><th>Str</th><th>Bark</th><th>RFD</th></tr></thead><tbody id="rows"></tbody><tfoot><tr><td>Full box</td><td>56</td><td>20</td><td>15</td><td>20</td><td>121</td></tr></tfoot></table></div>
  <p><b>Publisher’s instructions</b> · Online links for the full rules. The summaries above work offline.</p>
  ${['rules-kittens','rules-imploding-kittens','rules-streaking-kittens','rules-barking-kittens','rules-recipes-for-disaster'].map((u,i)=>'<a target="_blank" rel="noopener" href="https://www.explodingkittens.com/pages/'+u+'">'+['Original','Imploding','Streaking','Barking','Recipes'][i]+'</a>').join(' ')}
- <p>Independent family adaptation using original illustrations. Inspired by the cards you supplied.</p>${btn('Back','menu()','dark')}</div>`
- filterRows();app.scrollTop=0
+ <p>Independent family adaptation using original illustrations. Inspired by the cards you supplied.</p>`
 }
 function filterRows(){
  let query=document.querySelector('#q').value.toLowerCase(),i=+document.querySelector('#box').value
  document.querySelector('#rows').innerHTML=Object.values(db).filter(([n,c,r])=>c.length&&(i<0||c[i])&&(n+' '+r).toLowerCase().includes(query)).map(([n,c,r])=>'<tr><td><b>'+n+'</b><p>'+r+'</p></td>'+c.map(x=>'<td>'+(x||'–')+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="6">No matching cards</td></tr>'
 }
 function offlineLabel(s){offline=s;let el=document.querySelector('#offline');if(el)el.textContent=s}
+document.addEventListener('gesturestart',e=>e.preventDefault())
+startSwirl()
 menu()
 if(location.protocol==='file:')offlineLabel('Local copy · No connection needed')
-else if('serviceWorker' in navigator)navigator.serviceWorker.register('./worker.js').then(()=>navigator.serviceWorker.ready).then(()=>offlineLabel('Ready offline · Save to Home Screen')).catch(()=>offlineLabel('Offline storage unavailable in this browser'))
+else if('serviceWorker' in navigator)navigator.serviceWorker.register('./worker.js').then(()=>navigator.serviceWorker.ready).then(()=>offlineLabel(navigator.standalone?'Ready offline':'Ready offline · Add to Home Screen to play full screen')).catch(()=>offlineLabel('Offline storage unavailable in this browser'))
 else offlineLabel('Keep this page open to play offline')
 </script></body></html>

@@ -1,3 +1,39 @@
+// One short line per card. The second version is for the player it lands on.
+const tips={
+ boom:['Defuse it or you lose!'],
+ safe:['Saves you from one explosion.'],
+ attack:['Stop now. They take 2 turns!','You have to take 2 turns!'],
+ skip:['End one turn. No drawing!','They skip drawing.'],
+ favor:['They pick a card to give you.','You pick a card to give away.'],
+ no:['Stops what they just played.'],
+ mix:['Mix up the draw pile.'],
+ see:['Peek at the next 3 cards.','They peek at the next 3 cards.'],
+ impl:['Goes back face up. Next time, you lose!'],
+ wild:['Pairs with any ordinary cat.'],
+ rev:['End one turn. No drawing!','They skip drawing.'],
+ target:['Pick who takes 2 turns.','They pick who takes 2 turns.'],
+ bottom:['Draw from the bottom instead.','They draw from the bottom.'],
+ alter:['Peek at the next 3. Change the order!','They change the next 3 cards.'],
+ streak:['Lets you hold one Exploding Kitten.'],
+ super:['Skip all of your turns!','They skip all their turns.'],
+ five:['Peek at the next 5 cards.','They peek at the next 5 cards.'],
+ alter5:['Peek at the next 5. Change the order!','They change the next 5 cards.'],
+ swap:['Swap the top and bottom cards.'],
+ garbage:['You each put a card back, then mix.'],
+ bomb:['Exploding Kitten goes on top! End one turn.','Exploding Kitten goes on top!'],
+ mark:['See one of their cards.','They see one of your cards.'],
+ curse:['They have to play without looking.','You have to play without looking!'],
+ bark:['Its twin means trouble!'],
+ now:['Change the next 3 cards. Any time!','They change the next 3 cards.'],
+ tower:['Guards your cards from stealing.','Guards their cards from stealing.'],
+ take:['Their next draw comes to you.','Your next draw goes to them.'],
+ pot:['You each put a card on top.'],
+ bury:['Hide the top card. End one turn.','They hide the top card.'],
+ personal:['Take 3 turns yourself.','They take 3 turns.'],
+ share:['Change the next 3. Then they look too.','They change the next 3. Then you look.']
+}
+families.forEach((_,i)=>tips['c'+i]=['Match two to steal a card!'])
+const tip=(k,theirs=false)=>tips[k][theirs?1:0]||tips[k][0]
 // Each scene uses sample cards only. "me" and "them" are the two table avatars.
 const stories={
  boom:[['boom 💥','Oh no! An exploding kitten!'],['safe 🛡️','A Defuse saves you.'],['boom ↘ pile','Hide the kitten back in the pile.']],
@@ -52,10 +88,17 @@ const symbols={
  hide:'<path d="M2 12q10 14 20 0M5 15l-2 3m8-1v4m7-6 3 3"/>',
  see:'<path d="M1 12q11-15 22 0-11 15-22 0z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
  close:'<path d="M5 5l14 14M19 5 5 19"/>',
- repeat:'<path d="M20 9a8 8 0 1 0 0 6M20 3v6h-6"/>'
+ repeat:'<path d="M20 9a8 8 0 1 0 0 6M20 3v6h-6"/>',
+ pause:'<path d="M8 5v14M16 5v14" stroke-width="4.5"/>',
+ gear:'<circle cx="12" cy="12" r="4"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l2.800 2.800m8.400 8.400L19 19M19 5l-2.800 2.800M7.800 16.200 5 19" stroke-width="3"/>',
+ ask:'<path d="M8 8a4.500 4.500 0 1 1 6 4.200q-2 .8-2 3" stroke-width="3.200"/><path d="M12 20v.1" stroke-width="4"/>',
+ home:'<path d="M3 11.500 12 4l9 7.500M6 10v10h12V10" /><path d="M10 20v-5h4v5"/>',
+ grab:'<path d="M12 21V8M6 13l6-6 6 6M4 3h16"/>',
+ hand:'<path d="M7 12V6a1.600 1.600 0 0 1 3.200 0V4a1.600 1.600 0 0 1 3.200 0v2a1.600 1.600 0 0 1 3.200 0v3a1.500 1.500 0 0 1 3 0v5.500C19.600 19 17 22 13 22c-3.500 0-5-1.500-6.500-4L3.300 13.200a1.600 1.600 0 0 1 2.700-1.700z" fill="currentColor" stroke-width="1"/>',
+ next:'<path d="m9 5 7 7-7 7" stroke-width="3"/>'
 }
 function controlIcon(text){
- const key=({'Show hand':'see','Reveal':'see','Hide':'hide','Play card':'play','Play Barking Kitten':'play','Continue':'done','Done':'done','Allow':'done','Choose this card':'done','Draw':'draw'})[text]
+ const key=({Look:'see',Hide:'hide',Play:'play',OK:'done',Done:'done',Give:'done',Draw:'draw','Nope!':'hand','Nope?':'hand',Steal:'grab','Ask for a card':'ask',Home:'home','Play again':'repeat','New game':'repeat',Continue:'play'})[text]
  return key?'<span class="cue">'+icon(key)+'</span>':''
 }
 function icon(s){
@@ -85,17 +128,17 @@ function closeHelp(){
 }
 function resetVoice(){
  voice=null;closeHelp()
- const b=document.querySelector('#audioSetup')
- if(b)b.innerHTML=icon('phones')+' Eli’s audio'
 }
 function panel(p,markup){
  closeHelp()
  helper=document.createElement('dialog')
  helper.className='helper'+seat(p)
+ helper.addEventListener('click',e=>{if(e.target===helper)closeHelp()})
  helper.innerHTML=markup
+ helper.tabIndex=-1
  helper.addEventListener('cancel',e=>{e.preventDefault();closeHelp()})
  document.body.append(helper)
- helper.showModal()
+ helper.showModal();helper.focus()
 }
 function say(text,chosen,button,done,failed){
  silence()
@@ -117,31 +160,49 @@ function say(text,chosen,button,done,failed){
  audioTimer=setTimeout(()=>end(false),30000)
  try{synth.speak(u)}catch{end(false)}
 }
-function setupAudio(p=0){
+// Settings and pause are the same sheet, so there is only one place to look.
+function settings(){
+ const playingNow=game&&phase!=='menu'
+ panel(playingNow?viewer:0,`<div class="sheet">
+ <header><h2>${playingNow?'Paused':'Settings'}</h2>${closeButton()}</header>
+ ${playingNow?`<div class="stack">${btn('Continue','closeHelp()','go big')}
+ <div class="row"><button id="again" class="plain" onclick="newGame(this)">${controlIcon('New game')}New game</button>${btn('Home','menu()','plain')}</div></div>`:''}
+ <div class="list">
+ <button id="effects" role="switch" aria-checked="${soundOn}" onclick="toggleEffects(this)">${icon('hear')}<span>Sounds</span><i class="switch"></i></button>
+ <button id="audioSetup" onclick="setupAudio()">${icon('phones')}<span>Eli’s headphones</span><em>${voice?'On':'Off'}</em>${icon('next')}</button>
+ ${playingNow?'':`<button onclick="closeHelp();guide()">${icon('ask')}<span>How to play</span>${icon('next')}</button>`}
+ </div></div>`)
+}
+// Two taps to throw away a round. No system pop-up in the middle of the table.
+function newGame(button){
+ if(button.dataset.sure)return start()
+ button.dataset.sure='1'
+ button.className='stop'
+ button.textContent='Tap again to restart'
+}
+function closeButton(){
+ return `<button class="corner" aria-label="Close" onclick="closeHelp()">${icon('close')}</button>`
+}
+function setupAudio(){
+ const p=game&&phase!=='menu'?viewer:0
  resetVoice()
- panel(p,`<div class="soundSettings"><div class="helperTitle">${icon('phones')} Eli’s headphones</div>
- <p>Connect Eli’s headphones first. If they disconnect, the iPad speaker could give away a card.</p>
- <p id="testResult" role="status">Tap Play greeting, then tap the green check if only Eli hears it. No microphone needed.</p>
- <div class="row"><button id="tryVoice" class="gold">${icon('hear')} Play greeting</button>
- <button class="soft" onclick="resetVoice()">Stay silent</button></div>
- <button id="verified" hidden><span aria-hidden="true">✓</span> Only Eli heard it</button>
- <button class="corner" aria-label="Close" onclick="closeHelp()">${icon('close')}</button></div>`)
+ panel(p,`<div class="sheet soundSettings"><header><h2>Eli’s headphones</h2>${closeButton()}</header>
+ <p>Eli can hear what a card does. Connect headphones first so the iPad speaker doesn’t give it away.</p>
+ <button id="tryVoice" class="draw big">${icon('hear')} Play greeting</button>
+ <p id="testResult" role="status">Then tap the green check if only Eli heard it.</p>
+ <button id="verified" class="go big" hidden>${icon('done')} Only Eli heard it</button></div>`)
  const test=helper.querySelector('#tryVoice'),yes=helper.querySelector('#verified'),note=helper.querySelector('#testResult')
  test.onclick=()=>{
   yes.hidden=true;yes.onclick=null
   if(playing){stopTalking();note.textContent='Tap Play greeting to try again.';return}
   const v=localEnglish()
   // Some iPads play speech without firing the end event. Confirm by touch.
-  note.textContent='Tap the green check only if the greeting plays through Eli’s headphones alone.'
+  note.textContent='Did it play in Eli’s headphones and nowhere else?'
   yes.hidden=false
-  yes.onclick=()=>{
-   voice=v;closeHelp()
-   const b=document.querySelector('#audioSetup')
-   if(b)b.innerHTML=icon('phones')+' Audio on'
-  }
+  yes.onclick=()=>{voice=v;settings()}
   say('Hello, Eli! If only you can hear me, tap the big green check mark.',v,test,null,()=>{
    yes.hidden=true;yes.onclick=null
-   note.textContent='Couldn’t finish the greeting. Try again or use the movie button for silent help.'
+   note.textContent='Couldn’t finish the greeting. Try again, or use the movie button for silent help.'
   })
  }
 }
@@ -150,7 +211,7 @@ function listen(k,button){
  if(!voice){
   // A tap during a round cannot enable speech or play audio through speakers.
   movie(k)
-  helper.querySelector('.hear').outerHTML='<span class="silentNote">'+icon('phones')+' Set up Eli’s audio on the main menu</span>'
+  helper.querySelector('.hear').outerHTML='<span class="silentNote">'+icon('phones')+' Turn on Eli’s headphones in Settings</span>'
   return
  }
  const v=synth?.getVoices().find(x=>x.localService&&x.voiceURI===voice.voiceURI&&x.lang===voice.lang)
@@ -159,36 +220,32 @@ function listen(k,button){
 function tile(token,p){
  if(token==='me'||token==='them'){
   const who=token==='me'?p:1-p
-  return '<span class="actor '+(token==='me'?'self':'')+'">'+art(who?'c2':'c1')+'<b>'+names[who]+'</b></span>'
+  return '<span class="actor '+(token==='me'?'self':'')+'">'+face(who)+'<b>'+names[who]+'</b></span>'
  }
  if(token==='back'||token==='pile')return '<span class="prop '+token+'Tile">'+paw+'</span>'
  if(artKeys.includes(token))return '<span class="prop prop-'+token+'">'+art(token)+'</span>'
  return '<span class="sign">'+token+'</span>'
 }
-function movie(k){
- const p=viewer
- panel(p,`<div class="theater"><header><div class="filmBadge">${art(k)}</div><h2>${title(k)}</h2>
- <button class="corner" aria-label="Close" onclick="closeHelp()">${icon('close')}</button></header>
+function movie(k,p=phase==='menu'?0:viewer){
+ panel(p,`<div class="theater"><header>${card(k)}<h2>${title(k)}</h2>${closeButton()}</header>
  <div class="story">${stories[k].map(([tokens,line],i)=>'<div class="beat" style="--step:'+i+'"><div class="scene">'+tokens.split(' ').map(x=>tile(x,p)).join('')+'</div><p>'+line+'</p></div>').join('')}</div>
- <footer><button aria-label="Replay" onclick="movie(\'${k}\')">${icon('repeat')}</button>
+ <footer><button class="plain round" aria-label="Replay" onclick="movie('${k}',${p})">${icon('repeat')}</button>
  ${p===1?soundButton(k):''}
- <button class="gold" aria-label="Done" onclick="closeHelp()">✓</button></footer></div>`)
+ <button class="go big" onclick="closeHelp()">${icon('done')} Got it</button></footer></div>`)
 }
 function soundButton(k){
- return `<button type="button" class="hear" aria-label="Read ${title(k)} to Eli" onclick="listen('${k}',this)">${icon('hear')}</button>`
+ return `<button type="button" class="hear round" aria-label="Read ${title(k)} to Eli" onclick="listen('${k}',this)">${icon('hear')}</button>`
+}
+function helpButtons(k){
+ return `<div class="assist"><button class="watch round" aria-label="Watch ${title(k)}" onclick="movie('${k}')">${icon('movie')}</button>${viewer===1&&voice?soundButton(k):''}</div>`
 }
 function addCardHelp(){
- for(const face of app.querySelectorAll('.peekFace .card[data-face],aside .card[data-face],.dialog .body .card[data-face]')){
-  if(face.closest('.requestFan'))continue
-  const k=face.dataset.face
+ for(const face of app.querySelectorAll('.peekFace>.card[data-face],.dialog .body .card[data-face]')){
+  if(face.closest('.requestFan,.winner'))continue
   const wrap=document.createElement('div')
   wrap.className='readable'
   face.replaceWith(wrap);wrap.append(face)
-  wrap.insertAdjacentHTML('beforeend',`<div class="assist">
-   <button class="watch" aria-label="Watch ${title(k)}" onclick="movie('${k}')">${icon('movie')}</button>
-   ${viewer===1?soundButton(k):''}</div>`)
-  const caption=wrap.closest('aside')?.querySelector('.explain')
-  if(caption)caption.append(wrap.querySelector('.assist'))
+  wrap.insertAdjacentHTML('beforeend',helpButtons(face.dataset.face))
  }
 }
 navigator.mediaDevices?.addEventListener?.('devicechange',resetVoice)
