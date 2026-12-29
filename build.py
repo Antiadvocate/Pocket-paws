@@ -12,6 +12,6 @@ with open('public/counts.csv','w',encoding='utf-8-sig') as f:
  for n,c,r in cards.values():w.writerow([n,c[0],*c,r])
  w.writerow(['Total',56,*totals])
 page=Path('game.html').read_text().replace('CARD_DATA',json.dumps(cards,ensure_ascii=False))
-for token,source in [('GAME_LOGIC','play.js'),('GAME_UI','ui.js'),('GAME_STYLE','style.css')]:
+for token,source in [('GAME_LOGIC','play.js'),('GAME_UI','ui.js'),('GAME_HELP','help.js'),('GAME_STYLE','style.css')]:
  page=page.replace(token,Path(source).read_text())
 Path('public/index.html').write_text(page)

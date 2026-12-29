@@ -9,16 +9,18 @@ const colors=['#ffbd79','#bdb2ff','#ffa9b9','#8de0be','#9cd8f7']
 const tint={boom:'#ff8160',safe:'#a6e48a',attack:'#ffbd56',no:'#ff9f99',mix:'#c3b3ff',see:'#ffafcd',skip:'#88d7f1',favor:'#f4ce8c',wild:'#ffe072'}
 db.curse[0]='Sleepy Spell (Curse)'
 const paw='<svg viewBox="0 0 100 100" fill="currentColor"><ellipse cx="18" cy="40" rx="10" ry="14" transform="rotate(-25 18 40)"/><ellipse cx="39" cy="24" rx="10" ry="15"/><ellipse cx="63" cy="24" rx="10" ry="15"/><ellipse cx="83" cy="41" rx="10" ry="14" transform="rotate(25 83 41)"/><path d="M19 73Q50 11 81 73Q89 97 52 85Q12 97 19 73"/></svg>'
-function btn(title,fn,cl=''){return `<button class="${cl}" onclick="${fn}">${title}</button>`}
+function btn(title,fn,cl=''){return `<button class="${cl}" onclick="${fn}">${controlIcon(title)}${title}</button>`}
 let score=[0,0],mode=3,offline='Checking offline access…',game=null
 try{score=JSON.parse(localStorage.pawsScore||'[0,0]')}catch{}
 function scores(){return `<div class="score"><b>You · ${score[0]}</b><span class="tag">★</span><b>Eli · ${score[1]}</b></div>`}
 const modes=['Quick','Classic','Mix','All In']
 GAME_LOGIC
 GAME_UI
+GAME_HELP
 function guide(){
  app.innerHTML=`<div class="guide"><div class="row"><h2>Rules & card counts</h2>${btn('Back','menu()','dark')}</div>
  <div class="rules"><p><b>At the table</b> · Sit across the long edges in landscape, Eli at the top. Shield your side or ask the other player to look away before revealing cards. Tap Hide when finished. A shared screen can’t block someone’s view.</p>
+ <p><b>Helping Eli</b> · Tap a card, then the yellow movie icon for silent examples. The berry and moon pictures stand for Eli and you. For spoken hints, connect headphones and open Eli’s audio from the menu. Test the greeting and confirm that only Eli heard it. On Eli’s side, tap the blue speaker to hear a card or the square to stop. Changing cards or hiding the hand stops reading. Recheck headphones whenever the sound output changes. The game can’t guarantee the sound stays private. Speech uses a local English voice when available.</p>
  <p><b>On your turn</b> · Play any number of actions, then draw once to finish. You can draw straight away. A pair with the same title steals at random. Three matching cards let you request a specific card, with no reward if it’s missing. A Nope cancels a play, and another Nope restores it.</p>
  <p><b>Classic</b> · Set aside all six Defuses and four Exploding Kittens. Give each player one Defuse. Shuffle two more Defuses into the 46 other cards, deal seven each, then shuffle one kitten into the pile of 34. Quick removes 11 random cards before adding the kitten. A Defuse is used automatically. Secretly choose where to put the kitten back. Last player standing wins.</p>
  <p><b>Mix</b> · Our house deck swaps 12 random non-Defuse cards before dealing for two Feral Cats and one each of Reverse, Super Skip, Targeted Attack, Draw from the Bottom, See ×5, Alter ×3, Swap, Catomic Bomb, Share and Bury. </p>

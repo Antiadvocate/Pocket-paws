@@ -87,6 +87,96 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,t
  .dialog{animation:enter .16s ease-out}
  @keyframes enter{from{opacity:0;scale:.97}to{opacity:1;scale:1}}
 }
+
+/* Eli's helper */
+.glyph{width:1.55em;height:1.55em;vertical-align:middle;flex:none}
+#audioSetup{position:absolute;top:max(16px,env(safe-area-inset-top));right:2vw;background:#3a1c3a;color:var(--cream);padding:10px 15px;z-index:1}
+#audioSetup svg{margin-right:5px;color:#ffd567}
+.readable,.assist,.helperTitle,.theater header,.theater footer,.scene,.actor{display:flex;align-items:center;justify-content:center}
+.readable{gap:1.4vh;max-width:100%}
+.assist{flex-direction:column;gap:1.8vh}
+.assist button,.theater button,.corner{width:clamp(48px,7.7vh,72px);height:clamp(48px,7.7vh,72px);padding:0;border-radius:50%;font-size:clamp(18px,2.7vh,26px);box-shadow:0 4px #190e25,inset 0 3px #ffffff88}
+.watch{background:linear-gradient(#fff187,#ffb72c)}
+.hear{background:linear-gradient(#a0f4ff,#52c2ff)}
+.hear.talking,#tryVoice.talking{background:#fc8b81}
+.lineup .readable{flex-direction:column;gap:10px}
+.lineup .assist{flex-direction:row;gap:8px}
+.lineup .assist button{width:clamp(44px,6vh,54px);height:clamp(44px,6vh,54px);min-height:44px;font-size:17px}
+aside .card{--w:min(23vw,30vh)}
+.helper{margin:auto;border:3px solid #965065;border-radius:30px;background:linear-gradient(140deg,#542444,#29152f);box-shadow:0 8px 0 #25182e,0 25px 80px #180f23aa;color:var(--cream);padding:0;max-width:95vw;max-height:94dvh;overscroll-behavior:contain;text-align:center}
+.helper::backdrop{background:#1d1129bb}
+.helper .corner{position:absolute;right:18px;top:18px;background:#744061;color:white;width:46px;height:46px;font-size:16px}
+.soundSettings{width:min(590px,92vw);padding:32px 32px 36px;font-size:19px;font-weight:650}
+.soundSettings .row{flex-wrap:wrap}
+.helperTitle{font-size:clamp(22px,3vw,30px);font-weight:900;gap:12px;letter-spacing:-.03em;padding-right:24px}
+.helperTitle .glyph{color:#81dfff}
+.soundSettings p{margin:20px 0}#testResult{color:#ffdc79}
+.theater{width:min(870px,93vw);padding:22px 18px;display:grid;gap:3vh}
+.theater header,.theater footer{gap:18px}
+.theater header{padding:0 50px}
+.filmBadge{width:clamp(50px,9vh,90px);background:white;padding:4px;border-radius:14px;overflow:hidden}
+.theater footer button{font-weight:900}
+.story{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.beat{border-radius:18px;padding:12px 8px;background:#fff4dd;color:var(--ink);position:relative;border:4px solid #ffdcaa}
+.beat p{font-weight:800;font-size:clamp(15px,2.3vh,21px)}
+.scene{min-height:clamp(86px,16vh,160px);gap:5px;flex-wrap:wrap;align-content:center;margin-bottom:8px}
+.actor{flex-direction:column;gap:5px;font-size:14px}
+.actor .art{width:clamp(42px,6.6vw,66px);border-radius:50%;border:4px solid #80496b}
+.actor.self .art{border-color:#e39a00}
+.prop{width:clamp(33px,5vw,56px);aspect-ratio:.74;display:grid;place-items:center;border-radius:8px;background:white;border:2px solid #713654;box-shadow:0 3px #b76857;padding:2px}
+.backTile,.pileTile{color:#ffe5a6;background:#bc234f;border-color:#761838}
+.pileTile{box-shadow:0 3px white,0 6px #92204a,0 9px white,0 12px #92204a}
+.prop svg{width:85%}
+.sign{font-size:clamp(22px,3.4vw,39px)}
+.scene:has(>:nth-child(5)) .prop{width:min(4.1vw,42px)}
+.scene:has(>:nth-child(4)) .prop{max-width:20%}
+@media(orientation:portrait){
+ #audioSetup{position:static;order:1}
+ .lineup .assist{flex-direction:column}
+ .story{grid-template-columns:1fr}
+ .beat{display:flex;align-items:center;text-align:left;gap:12px}
+ .scene{width:50%;flex:none;min-height:76px;margin:0}
+ .scene:has(>:nth-child(5)) .prop{width:15%}
+ .soundSettings{font-size:17px;padding:28px 18px}
+ .theater header h2{font-size:24px}
+}
+@media(max-height:690px){aside .card{--w:25vh}.dialog .lineup .card{--w:min(16vw,20vh)}.dialog .lineup{gap:10px}}
+.screen{position:relative}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-5%;width:11px;height:19px;border-radius:3px}
+@media(prefers-reduced-motion:no-preference){
+ .dialog.peek.visible .body .card,.dialog.insert.visible .body .card,.dialog.future.visible .card,.dialog.shared.visible .card{animation:turnOver .35s ease-out}
+ .dialog.reply .body .card{animation:slap .38s ease-out}
+ .dialog.won .card,.dialog.saved .card{animation:pop .62s ease-out}
+ .dialog.locked .back{animation:slideCard .4s ease-out}
+ .confetti i{animation:rain 2.4s ease-in forwards}
+ .talking{animation:pulse 1.1s infinite}
+ .beat{animation:spotlight 5.4s infinite;animation-delay:calc(1.8s * var(--step))}
+ .beat .scene>*{animation:demo 5.4s infinite;animation-delay:calc(1.8s * var(--step))}
+ .beat .scene>:nth-child(2){animation-delay:calc(1.8s * var(--step) + .22s)}
+ .beat .scene>:nth-child(n+3){animation-delay:calc(1.8s * var(--step) + .42s)}
+ @keyframes spotlight{0%,33%,100%{transform:none}5%,28%{transform:translateY(-6px);border-color:#ffc52b;background:#ffec9c;box-shadow:0 0 20px #ffdc7255}}
+ @keyframes demo{0%,17%,100%{transform:none}6%{transform:translateY(-8px) rotate(-7deg) scale(1.12)}12%{transform:translateY(1px) rotate(3deg)}}
+ @keyframes pulse{50%{box-shadow:0 0 0 6px #5fdafa77}}
+ @keyframes rain{to{top:110%;transform:translateX(var(--drift)) rotate(620deg) rotateY(800deg)}}
+ @keyframes slideCard{from{transform:translateY(-20vh) rotate(-17deg) scale(.7)}}
+ @keyframes turnOver{from{transform:perspective(700px) rotateY(-88deg)}70%{transform:perspective(700px) rotateY(9deg)}}
+ @keyframes slap{from{transform:translateY(-18vh) rotate(13deg) scale(1.25)}70%{transform:rotate(-4deg) scale(.94)}}
+ @keyframes pop{0%{transform:scale(.42)}35%{transform:scale(1.12) rotate(6deg)}60%{transform:scale(.98) rotate(-5deg)}}
+}
+
+.cue{display:inline-flex;margin-right:6px;vertical-align:middle}
+.cue svg{width:1.18em;height:1.18em}
+.silentNote{max-width:240px;font-weight:700;color:#abe8ff}
+.silentNote svg{margin-right:6px}
+@media(prefers-reduced-motion:no-preference){
+ .dialog.won .readable,.dialog.saved .readable{position:relative;isolation:isolate}
+ .dialog.won .readable::before,.dialog.saved .readable::before{content:'';position:absolute;z-index:-1;width:52vh;max-width:82vw;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(#ffde54 0 6deg,transparent 6deg 18deg);mask-image:radial-gradient(#000 25%,transparent 68%);opacity:0;pointer-events:none;animation:burst 1s ease-out}
+ .dialog.saved .readable::before{background:repeating-conic-gradient(#79febe 0 6deg,transparent 6deg 18deg)}
+ @keyframes burst{from{transform:scale(.2) rotate(-15deg);opacity:1}45%{opacity:.93}to{transform:scale(1.28) rotate(15deg);opacity:0}}
+ .beat .scene .prop-boom{animation-name:boomPop}
+ @keyframes boomPop{0%,20%,100%{transform:none}6%{transform:scale(1.18) rotate(-10deg);box-shadow:0 0 14px #e7471a}9%,14%{transform:rotate(8deg)}11%{transform:rotate(-9deg)}}
+}
 </style></head><body><main id="app"></main><script>
 const db={"boom": ["Exploding Kitten", [4, 0, 1, 0, 6], "Use a Defuse and secretly put the kitten back anywhere in the pile. Without one, you lose."], "safe": ["Defuse", [6, 0, 0, 0, 8], "Saves you from an explosion. Discard it after use. No one can cancel it."], "attack": ["Attack ×2", [4, 0, 0, 0, 6], "End without drawing. Your rival takes two turns. If attacked, pass on your remaining turns plus two."], "skip": ["Skip", [4, 0, 0, 0, 5], "Finish one turn without drawing. If you owe two turns, you still owe one."], "favor": ["Favor", [4, 0, 0, 0, 0], "Your rival chooses one of their cards to give you."], "no": ["Nope", [5, 0, 0, 0, 8], "Cancel an action or combo before it starts. Another Nope cancels yours. You can’t stop an explosion or Defuse."], "mix": ["Shuffle", [4, 0, 0, 0, 5], "Mix the draw pile. Keep playing or draw to end your turn."], "see": ["See the Future ×3", [5, 0, 0, 0, 6], "Peek at the top three cards in order. Put them back unchanged."], "cats": ["Matching cats", [20, 0, 0, 0, 16], "Five families in either base box, four in Recipes. Four copies per family. Play a pair for a random steal or three to ask for a specific card."], "impl": ["Imploding Kitten", [0, 1, 0, 0, 4], "First draw puts it back face up wherever you choose. Drawing it face up loses the game, even with a Defuse."], "wild": ["Feral Cat", [0, 4, 0, 0, 6], "Stands in for any matching cat. It cannot stand in for an action."], "rev": ["Reverse", [0, 4, 0, 0, 5], "Normally reverses direction. With two players it works like one Skip."], "target": ["Targeted Attack ×2", [0, 3, 0, 0, 4], "Choose either player, even yourself. They take two turns, plus any remaining attacks."], "bottom": ["Draw from the Bottom", [0, 4, 0, 0, 3], "End one turn by drawing the bottom card instead of the top one."], "alter": ["Alter the Future ×3", [0, 4, 0, 0, 3], "Privately reorder the top three cards and return them to the top."], "streak": ["Streaking Kitten", [0, 0, 1, 0, 1], "Hold one Exploding Kitten safely while you have this card. Losing this protection triggers the explosion. It cannot protect against an Imploding Kitten."], "super": ["Super Skip", [0, 0, 1, 1, 2], "Finish all your remaining turns without drawing."], "five": ["See the Future ×5", [0, 0, 1, 0, 3], "Peek at the next five cards without changing the order."], "alter5": ["Alter the Future ×5", [0, 0, 1, 0, 0], "Privately reorder up to five cards from the top."], "swap": ["Swap Top and Bottom", [0, 0, 3, 0, 3], "Exchange the first and last cards without peeking."], "garbage": ["Garbage Collection", [0, 0, 1, 0, 2], "Each player with cards puts one into the draw pile in secret. Shuffle the pile."], "bomb": ["Catomic Bomb", [0, 0, 1, 0, 1], "Set aside all Exploding Kittens in the pile. Shuffle the rest, then put those kittens on top. End one turn without drawing."], "mark": ["Mark", [0, 0, 3, 0, 4], "Reveal one random card from your rival’s hand. It stays visible until it leaves that hand."], "curse": ["Curse of the Cat Butt", [0, 0, 2, 0, 0], "Your rival mixes their hand face down and plays blind until a successful draw. If they explode, they must find a Defuse blind. See the Streaking sheet for exceptions."], "bark": ["Barking Kitten", [0, 0, 0, 2, 2], "The other holder must Defuse or lose. If nobody holds its mate, leave this one out. Whoever plays the mate targets you. No reinsertion. Both together target your rival."], "now": ["Alter the Future ×3 NOW", [0, 0, 0, 2, 2], "Reorder the top three even outside your turn, before an action starts."], "tower": ["Tower of Power", [0, 0, 0, 1, 0], "Six cards set aside during setup protect you from theft. Opponents steal from that stash until it runs out."], "take": ["I’ll Take That", [0, 0, 0, 4, 4], "Your opponent checks their next draw and gives it to you. You take its consequences. Only one pending per player."], "pot": ["Potluck", [0, 0, 0, 2, 0], "Starting with you, each player with cards puts one face down on top. Leave the pile in that order."], "bury": ["Bury", [0, 0, 0, 2, 4], "Look at the top card and secretly put it back anywhere. End one turn. Unavailable if I’ll Take That is in front of you."], "personal": ["Personal Attack ×3", [0, 0, 0, 4, 4], "Take three turns yourself including the current one. Attacks stack."], "share": ["Share the Future ×3", [0, 0, 0, 2, 4], "Reorder the top three and let the next player see the new order."]},app=document.querySelector('#app'),names=['You','Eli']
 const captions=['I landed butter-side up!','One small step for a kitten.','Caught red-pawed!','I grew this hat myself.','Forecast calls for naps.']
@@ -96,7 +186,7 @@ const colors=['#ffbd79','#bdb2ff','#ffa9b9','#8de0be','#9cd8f7']
 const tint={boom:'#ff8160',safe:'#a6e48a',attack:'#ffbd56',no:'#ff9f99',mix:'#c3b3ff',see:'#ffafcd',skip:'#88d7f1',favor:'#f4ce8c',wild:'#ffe072'}
 db.curse[0]='Sleepy Spell (Curse)'
 const paw='<svg viewBox="0 0 100 100" fill="currentColor"><ellipse cx="18" cy="40" rx="10" ry="14" transform="rotate(-25 18 40)"/><ellipse cx="39" cy="24" rx="10" ry="15"/><ellipse cx="63" cy="24" rx="10" ry="15"/><ellipse cx="83" cy="41" rx="10" ry="14" transform="rotate(25 83 41)"/><path d="M19 73Q50 11 81 73Q89 97 52 85Q12 97 19 73"/></svg>'
-function btn(title,fn,cl=''){return `<button class="${cl}" onclick="${fn}">${title}</button>`}
+function btn(title,fn,cl=''){return `<button class="${cl}" onclick="${fn}">${controlIcon(title)}${title}</button>`}
 let score=[0,0],mode=3,offline='Checking offline access…',game=null
 try{score=JSON.parse(localStorage.pawsScore||'[0,0]')}catch{}
 function scores(){return `<div class="score"><b>You · ${score[0]}</b><span class="tag">★</span><b>Eli · ${score[1]}</b></div>`}
@@ -139,6 +229,7 @@ function start(){
  game={deck,hands,mode,stash,t:randomIndex(hands),left:1,attacked:false,last:null,
   log:'First turn',up:false,tower:-1,bark:-1,blind:[false,false],take:[false,false],marks:[[],[]]}
  board()
+ animateDeal()
 }
 function board(){
  phase='board';show=false;task=null;viewer=game.t;selected=[];focusIndex=-1;render()
@@ -365,11 +456,13 @@ function art(k){
 }
 function card(k,click='',picked=false,match=false){
  let tag=click?'button':'div',idx=artKeys.indexOf(k),color=tint[k]||colors[(idx+1)%5]
- return `<${tag} class="card ${k?'':'back'} ${picked?'pick':match?'match':''}" style="--c:${color}" aria-label="${k?title(k):'Hidden card'}" ${click?'onclick="'+click+'"':''}>${k?'<b>'+title(k)+'</b>'+art(k):paw}</${tag}>`
+ return `<${tag} class="card ${k?'':'back'} ${picked?'pick':match?'match':''}" style="--c:${color}" ${k?'data-face="'+k+'"':''} aria-label="${k?title(k):'Hidden card'}" ${click?'onclick="'+click+'"':''}>${k?'<b>'+title(k)+'</b>'+art(k):paw}</${tag}>`
 }
 function menu(){
+ closeHelp()
  phase='menu';show=false;app.scrollTop=0
  app.innerHTML=`<div class="menu">
+ <button id="audioSetup" onclick="setupAudio()">${icon('phones')} ${voice?'Audio on':'Eli’s audio'}</button>
  <div class="logo"><small>Two players &nbsp; ✦ &nbsp; One iPad</small><h1>Pocket Paws</h1></div>
  <div class="fan">${card('streak')+card('boom')+card('tower')}</div>
  <div class="options">
@@ -425,7 +518,7 @@ function focusCard(i){
 function hand(){
  let h=game.hands[viewer],i=focusIndex,k=h[i],choice=phase==='choose',active=viewer===game.t
  let heading=choice?task.heading:active?'Your hand':'Waiting hand'
- let hint=choice?task.hint:active?'Tap a card to read it.':'You can play Alter the Future NOW between actions.'
+ let hint=choice?task.hint:active?viewer===1?'Tap a card. Watch or listen.':'Tap a card to read it.':'You can play Alter the Future NOW between actions.'
  if(h.length>8)hint+=' Scroll for more cards.'
  let buttons=''
  if(k){
@@ -449,30 +542,255 @@ function hand(){
  <aside>${k?card(k)+'<p>'+rule(k)+'</p><div class="row">'+buttons+'</div>':''}</aside></div></section>`
 }
 function render(){
+ closeHelp()
  callbacks=[];app.scrollTop=0
  if(phase==='board'){app.innerHTML=table();return}
- if(phase==='hand'||(phase==='choose'&&show)){app.innerHTML=hand();return}
+ if(phase==='hand'||(phase==='choose'&&show)){app.innerHTML=hand();addCardHelp();return}
  const locked=task.privateView&&!show
  const reveal=()=>{show=true;focusIndex=0;render()}
  let actions=locked?action('Reveal',reveal,'gold'):task.actions.map(([name,fn],i)=>action(name,fn,i?'':'gold')).join('')
  if(task.privateView&&!locked)actions+=btn('Hide','show=false;render()','soft')
- app.innerHTML=`<div class="screen${seat(viewer)}"><div class="dialog">
+ app.innerHTML=`<div class="screen${seat(viewer)}"><div class="dialog ${phase} ${locked?'locked':'visible'}">
  <small>${names[viewer]} &nbsp; · &nbsp; ${locked?'Private':phase==='won'?'Round over':'Your side'}</small>
  <h2>${locked?'Ready to peek?':task.heading}</h2>
  <div class="body">${locked?card(null):task.body()}</div>
  <p>${locked?'Ask the other player to look away.':task.hint}</p>
  <div class="row">${actions}</div></div></div>`
+ if(!locked)addCardHelp()
+ if(phase==='won')celebrate()
 }
 function hideSecrets(){
+ resetVoice()
  if(phase==='hand')board()
  else if(task?.privateView&&show){show=false;render()}
 }
 window.addEventListener('blur',hideSecrets)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSecrets()})
+function motionOK(){
+ return !matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+function animateDeal(){
+ if(!motionOK()||!Element.prototype.animate)return
+ const pile=app.querySelector('.pile .card').getBoundingClientRect()
+ for(const [side,zone] of [...app.querySelectorAll('.zone')].entries()){
+  const sign=side?1:-1
+  for(const [i,face] of [...zone.querySelectorAll('.handFan .card')].entries()){
+   const end=face.getBoundingClientRect()
+   const angle=parseFloat(face.parentElement.style.getPropertyValue('--a'))*Math.PI/180
+   const dx=(pile.left+pile.width/2-end.left-end.width/2)*sign
+   const dy=(pile.top+pile.height/2-end.top-end.height/2)*sign
+   const x=dx*Math.cos(angle)+dy*Math.sin(angle),y=dy*Math.cos(angle)-dx*Math.sin(angle)
+   face.animate([{transform:'translate('+x+'px,'+y+'px) rotate('+(-angle)+'rad) scale(1.2)',opacity:0},
+    {opacity:1,offset:.18},{transform:'translate(0,0) rotate(0) scale(1)',opacity:1}],
+    {delay:(i*2+side)*42,duration:360,fill:'backwards',easing:'cubic-bezier(.2,.78,.32,1)'})
+  }
+ }
+}
+function celebrate(){
+ if(!motionOK())return
+ const layer=document.createElement('div')
+ layer.className='confetti'
+ for(let i=0;i<42;i++){
+  const s=document.createElement('i')
+  s.style.cssText='left:'+Math.random()*100+'%;background:'+colors[i%5]+';animation-delay:'+Math.random()*.7+'s;--drift:'+(Math.random()*24-12)+'vw'
+  layer.append(s)
+ }
+ app.querySelector('.screen').append(layer)
+}
+
+// Each scene uses sample cards only. "me" and "them" are the two table avatars.
+const stories={
+ boom:[['boom 💥','Oh no! An exploding kitten!'],['safe 🛡️','A Defuse saves you.'],['boom ↘ pile','Hide the kitten back in the pile.']],
+ safe:[['me 🛡️','Keep this card.'],['boom ✂️','It stops one explosion for you.'],['boom ↘ pile','Pick where to hide the kitten.']],
+ attack:[['me ⏭️','Finish without drawing.'],['them 1️⃣ 2️⃣','The other player takes two turns.'],['them ➕ 2️⃣','If you were attacked, pass your turns to them, plus two more.']],
+ skip:[['me ⏭️','Skip one turn.'],['🚫 back','No need to draw.'],['2️⃣ ➡️ 1️⃣','If you had two turns, you still have one.']],
+ favor:[['them 🎁','The other player picks a card.'],['back ➡️ me','They give it to you.'],['me ⭐','Keep playing.']],
+ no:[['them attack','Did they play something tricky?'],['no ✋','Play this to stop it.'],['no no ✅','Another Nope starts it again.']],
+ mix:[['pile','Mix up the pile.'],['back 🔀 back','Nobody knows what comes next.'],['me ⭐','It’s still your turn.']],
+ see:[['me 🔍','Take a secret peek.'],['c0 boom c3','Look at the next three cards.'],['back back back','Keep them in the same order.']],
+ impl:[['impl ↘ pile','The first time, put it back.'],['👀 impl','Leave the picture showing.'],['impl 💥 🚫','Draw it picture up and you lose. Nothing can stop it.']],
+ wild:[['wild ✨','I can match any ordinary cat.'],['wild c2','Pick the other cat to make a pair.'],['back ➡️ me','Steal a surprise card.']],
+ rev:[['me 🔄 them','With just two players, this is a Skip.'],['🚫 back','Don’t draw.'],['me ⏭️','Finish one turn.']],
+ target:[['me 👈 👉 them','Pick either player.'],['1️⃣ 2️⃣','They take two turns.'],['➕ 2️⃣','Add those to any attack turns left.']],
+ bottom:[['pile','Leave the top card alone.'],['⬇️ back','Take the very bottom one.'],['me 🏁','That finishes one turn.']],
+ alter:[['👀 3️⃣','Peek at the next three.'],['c0 boom c2','Tap a card to move it to the front.'],['c2 c0 boom','Put them back in your new order.']],
+ streak:[['me streak','Keep this speedy cat.'],['streak 🛡️ boom','It lets you hold one Exploding Kitten.'],['streak ➡️ them 💥','If you lose this cat, the kitten goes boom!']],
+ super:[['me 1️⃣ 2️⃣ 3️⃣','Lots of turns?'],['⏭️ ⏭️ ⏭️','Skip them all.'],['them ⭐','Now it’s their turn.']],
+ five:[['me 🔍','Peek at the next five.'],['c0 c3 boom c2 c1','Look carefully.'],['back back back back back','Put them back in the same order.']],
+ alter5:[['👀 5️⃣','Look at the next five.'],['boom c1 c3 c4 c0','Tap a card to move it to the front.'],['c0 c4 c3 c1 boom','Choose the order you like.']],
+ swap:[['c1 back c3','The top and bottom cards...'],['⬆️ 🔄 ⬇️','...switch places.'],['c3 back c1','No peeking!']],
+ garbage:[['me back','Choose a card to give up.'],['back pile back','You both put one in the pile.'],['pile 🔀','Mix them all up.']],
+ bomb:[['pile 🔀','Mix the pile.'],['boom ⬆️ pile','Any Exploding Kittens in there go on top.'],['me ⏭️','Finish one turn without drawing.']],
+ mark:[['them back back','One of their cards...'],['🔍 c4','...turns picture up.'],['them c4 back','You can see it until it leaves their hand.']],
+ curse:[['them 💤','Make their cards go to sleep.'],['back back back','They have to pick without peeking.'],['them ☀️','A safe draw wakes them up.']],
+ bark:[['bark 🔍 bark','Find the other barking kitten.'],['them bark 💥','If they have it, they need a Defuse.'],['me bark ⚠️','If nobody has it yet, you could get caught later!']],
+ now:[['them ⭐','Even on their turn, between plays...'],['🔍 3️⃣','...peek at the next three.'],['c4 🔄 c2','Put them in any order.']],
+ tower:[['me tower','Guard your hand with the tower.'],['them ⬅️ tower','They steal from the tower instead.'],['6️⃣ back','It has six cards to protect you.']],
+ take:[['them ⬅️ pile','When they draw their next card...'],['them ➡️ me','...it comes to you.'],['boom ⚠️','Watch out! It could explode.']],
+ pot:[['me c0 ➡️ pile','Put a card on top.'],['them c2 ➡️ pile','They put one on top of yours.'],['c2 c0','Their card comes up first.']],
+ bury:[['👀 back','Peek at the top card.'],['back ↘ pile','Hide it anywhere in the pile.'],['me 🏁','That ends one turn.']],
+ personal:[['me ⭐','You take three turns yourself.'],['1️⃣ 2️⃣ 3️⃣','This turn counts as the first.'],['me ❗','Watch out! Attacks can add up.']],
+ share:[['👀 3️⃣','Peek at the next three.'],['c3 🔄 c0','Put them in any order.'],['them 👀','The other player gets to see them too.']]
+}
+families.forEach((_,i)=>{
+ const k='c'+i
+ stories[k]=[[k+' 🔍','Find another cat like me.'],[k+' '+k,'Play two together.'],['them ➡️ me','Steal a surprise card.']]
+})
+function spoken(k){
+ const name=title(k).replace(/ ×\d/,'').replace(' (Curse)','')
+ return name+'. '+stories[k].map(s=>s[1].replaceAll('...','')).join(' ')
+}
+const symbols={
+ play:'<path d="m6 4 13 8-13 8z" fill="currentColor"/>',
+ done:'<path d="M3 12l6 6L21 5" stroke-width="3.5"/>',
+ draw:'<rect x="4" y="3" width="12" height="16" rx="2"/><path d="M13 10h8m-4-4 4 4-4 4M7 22h12"/>',
+ hear:'<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 4q8 8 0 16"/>',
+ phones:'<path d="M3 15v-4a9 9 0 0 1 18 0v4"/><rect x="3" y="12" width="5" height="9" rx="2" fill="currentColor"/><rect x="16" y="12" width="5" height="9" rx="2" fill="currentColor"/>',
+ movie:'<rect x="2" y="3" width="20" height="18" rx="4"/><path d="m10 8 6 4-6 4z" fill="currentColor"/>',
+ stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>',
+ hide:'<path d="M2 12q10 14 20 0M5 15l-2 3m8-1v4m7-6 3 3"/>',
+ see:'<path d="M1 12q11-15 22 0-11 15-22 0z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+ close:'<path d="M5 5l14 14M19 5 5 19"/>',
+ repeat:'<path d="M20 9a8 8 0 1 0 0 6M20 3v6h-6"/>'
+}
+function controlIcon(text){
+ const key=({'Show hand':'see','Reveal':'see','Hide':'hide','Play card':'play','Play Barking Kitten':'play','Continue':'done','Done':'done','Allow':'done','Choose this card':'done','Draw':'draw'})[text]
+ return key?'<span class="cue">'+icon(key)+'</span>':''
+}
+function icon(s){
+ return '<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+symbols[s]+'</svg>'
+}
+let helper=null,voice=null,playing=null,audioTimer=0
+const synth=window.speechSynthesis
+function localEnglish(){
+ const list=synth?.getVoices().filter(v=>v.localService&&/^en(-|_|$)/i.test(v.lang))||[]
+ return list.find(v=>v.default)||list[0]
+}
+localEnglish()
+function stopTalking(){
+ clearTimeout(audioTimer)
+ const old=playing
+ playing=null
+ if(old){
+  synth.cancel()
+  old.button.classList.remove('talking')
+  old.button.innerHTML=old.label
+  old.button.setAttribute('aria-label',old.aria)
+ }
+}
+function closeHelp(){
+ stopTalking()
+ if(helper){helper.close();helper.remove();helper=null}
+}
+function resetVoice(){
+ voice=null;closeHelp()
+ const b=document.querySelector('#audioSetup')
+ if(b)b.innerHTML=icon('phones')+' Eli’s audio'
+}
+function panel(p,markup){
+ closeHelp()
+ helper=document.createElement('dialog')
+ helper.className='helper'+seat(p)
+ helper.innerHTML=markup
+ helper.addEventListener('cancel',e=>{e.preventDefault();closeHelp()})
+ document.body.append(helper)
+ helper.showModal()
+}
+function say(text,chosen,button,done,failed){
+ stopTalking()
+ if(!chosen||!synth||!window.SpeechSynthesisUtterance)return failed()
+ const u=new SpeechSynthesisUtterance(text)
+ u.voice=chosen;u.lang=chosen.lang;u.rate=.89
+ const current={u,button,label:button.innerHTML,aria:button.getAttribute('aria-label')||button.innerText}
+ playing=current;button.classList.add('talking');button.innerHTML=icon('stop')
+ button.setAttribute('aria-label','Stop reading')
+ function end(ok){
+  if(playing!==current)return
+  stopTalking()
+  if(ok)done?.()
+  else failed()
+ }
+ u.onend=()=>end(true)
+ u.onerror=()=>end(false)
+ audioTimer=setTimeout(()=>end(false),30000)
+ try{synth.speak(u)}catch{end(false)}
+}
+function setupAudio(p=0){
+ resetVoice()
+ panel(p,`<div class="soundSettings"><div class="helperTitle">${icon('phones')} Eli’s headphones</div>
+ <p>Connect headphones first. The iPad sends speech to its current audio output. If headphones disconnect, the speaker could play a secret.</p>
+ <p id="testResult" role="status">Play a test. Make sure only Eli can hear it.</p>
+ <div class="row"><button id="tryVoice" class="gold">${icon('hear')} Test</button>
+ <button id="verified" hidden>Only Eli heard it ✓</button>
+ <button class="soft" onclick="resetVoice()">Stay silent</button></div>
+ <button class="corner" aria-label="Close" onclick="closeHelp()">${icon('close')}</button></div>`)
+ const test=helper.querySelector('#tryVoice'),yes=helper.querySelector('#verified'),note=helper.querySelector('#testResult')
+ test.onclick=()=>{
+  yes.hidden=true
+  if(playing){stopTalking();note.textContent='Tap Test to try again.';return}
+  const v=localEnglish()
+  note.textContent='Listening for a hello…'
+  say('Hello, Eli! Can you hear me in your headphones?',v,test,()=>{
+   note.textContent='Did the greeting play only in the headphones?'
+   yes.hidden=false
+   yes.onclick=()=>{
+    voice=v;closeHelp()
+    const b=document.querySelector('#audioSetup')
+    if(b)b.innerHTML=icon('phones')+' Audio on'
+   }
+  },()=>{note.textContent='No local voice played. Check your iPad’s English voices, or use the movie button for silent help.'})
+ }
+}
+function listen(k,button){
+ if(playing?.button===button){stopTalking();return}
+ if(!voice){
+  // A tap during a round cannot enable speech or play audio through speakers.
+  movie(k)
+  helper.querySelector('.hear').outerHTML='<span class="silentNote">'+icon('phones')+' Set up Eli’s audio on the main menu</span>'
+  return
+ }
+ const v=synth?.getVoices().find(x=>x.localService&&x.voiceURI===voice.voiceURI&&x.lang===voice.lang)
+ say(spoken(k),v,button,null,()=>{voice=null;listen(k,button);helper.querySelector('.silentNote').textContent='No voice played. Try the headphone test again.'})
+}
+function tile(token,p){
+ if(token==='me'||token==='them'){
+  const who=token==='me'?p:1-p
+  return '<span class="actor '+(token==='me'?'self':'')+'">'+art(who?'c2':'c1')+'<b>'+names[who]+'</b></span>'
+ }
+ if(token==='back'||token==='pile')return '<span class="prop '+token+'Tile">'+paw+'</span>'
+ if(artKeys.includes(token))return '<span class="prop prop-'+token+'">'+art(token)+'</span>'
+ return '<span class="sign">'+token+'</span>'
+}
+function movie(k){
+ const p=viewer
+ panel(p,`<div class="theater"><header><div class="filmBadge">${art(k)}</div><h2>${title(k)}</h2>
+ <button class="corner" aria-label="Close" onclick="closeHelp()">${icon('close')}</button></header>
+ <div class="story">${stories[k].map(([tokens,line],i)=>'<div class="beat" style="--step:'+i+'"><div class="scene">'+tokens.split(' ').map(x=>tile(x,p)).join('')+'</div><p>'+line+'</p></div>').join('')}</div>
+ <footer><button aria-label="Replay" onclick="movie(\'${k}\')">${icon('repeat')}</button>
+ ${p===1?soundButton(k):''}
+ <button class="gold" aria-label="Done" onclick="closeHelp()">✓</button></footer></div>`)
+}
+function soundButton(k){
+ return `<button type="button" class="hear" aria-label="Read ${title(k)} to Eli" onclick="listen('${k}',this)">${icon('hear')}</button>`
+}
+function addCardHelp(){
+ for(const face of app.querySelectorAll('aside .card[data-face],.dialog .body .card[data-face]')){
+  const k=face.dataset.face
+  const wrap=document.createElement('div')
+  wrap.className='readable'
+  face.replaceWith(wrap);wrap.append(face)
+  wrap.insertAdjacentHTML('beforeend',`<div class="assist">
+   <button class="watch" aria-label="Watch ${title(k)}" onclick="movie('${k}')">${icon('movie')}</button>
+   ${viewer===1?soundButton(k):''}</div>`)
+ }
+}
+navigator.mediaDevices?.addEventListener?.('devicechange',resetVoice)
+window.addEventListener('pagehide',()=>{resetVoice();hideSecrets()})
 
 function guide(){
  app.innerHTML=`<div class="guide"><div class="row"><h2>Rules & card counts</h2>${btn('Back','menu()','dark')}</div>
  <div class="rules"><p><b>At the table</b> · Sit across the long edges in landscape, Eli at the top. Shield your side or ask the other player to look away before revealing cards. Tap Hide when finished. A shared screen can’t block someone’s view.</p>
+ <p><b>Helping Eli</b> · Tap a card, then the yellow movie icon for silent examples. The berry and moon pictures stand for Eli and you. For spoken hints, connect headphones and open Eli’s audio from the menu. Test the greeting and confirm that only Eli heard it. On Eli’s side, tap the blue speaker to hear a card or the square to stop. Changing cards or hiding the hand stops reading. Recheck headphones whenever the sound output changes. The game can’t guarantee the sound stays private. Speech uses a local English voice when available.</p>
  <p><b>On your turn</b> · Play any number of actions, then draw once to finish. You can draw straight away. A pair with the same title steals at random. Three matching cards let you request a specific card, with no reward if it’s missing. A Nope cancels a play, and another Nope restores it.</p>
  <p><b>Classic</b> · Set aside all six Defuses and four Exploding Kittens. Give each player one Defuse. Shuffle two more Defuses into the 46 other cards, deal seven each, then shuffle one kitten into the pile of 34. Quick removes 11 random cards before adding the kitten. A Defuse is used automatically. Secretly choose where to put the kitten back. Last player standing wins.</p>
  <p><b>Mix</b> · Our house deck swaps 12 random non-Defuse cards before dealing for two Feral Cats and one each of Reverse, Super Skip, Targeted Attack, Draw from the Bottom, See ×5, Alter ×3, Swap, Catomic Bomb, Share and Bury. </p>

@@ -36,6 +36,7 @@ function start(){
  game={deck,hands,mode,stash,t:randomIndex(hands),left:1,attacked:false,last:null,
   log:'First turn',up:false,tower:-1,bark:-1,blind:[false,false],take:[false,false],marks:[[],[]]}
  board()
+ animateDeal()
 }
 function board(){
  phase='board';show=false;task=null;viewer=game.t;selected=[];focusIndex=-1;render()

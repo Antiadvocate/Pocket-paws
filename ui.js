@@ -9,11 +9,13 @@ function art(k){
 }
 function card(k,click='',picked=false,match=false){
  let tag=click?'button':'div',idx=artKeys.indexOf(k),color=tint[k]||colors[(idx+1)%5]
- return `<${tag} class="card ${k?'':'back'} ${picked?'pick':match?'match':''}" style="--c:${color}" aria-label="${k?title(k):'Hidden card'}" ${click?'onclick="'+click+'"':''}>${k?'<b>'+title(k)+'</b>'+art(k):paw}</${tag}>`
+ return `<${tag} class="card ${k?'':'back'} ${picked?'pick':match?'match':''}" style="--c:${color}" ${k?'data-face="'+k+'"':''} aria-label="${k?title(k):'Hidden card'}" ${click?'onclick="'+click+'"':''}>${k?'<b>'+title(k)+'</b>'+art(k):paw}</${tag}>`
 }
 function menu(){
+ closeHelp()
  phase='menu';show=false;app.scrollTop=0
  app.innerHTML=`<div class="menu">
+ <button id="audioSetup" onclick="setupAudio()">${icon('phones')} ${voice?'Audio on':'Eli’s audio'}</button>
  <div class="logo"><small>Two players &nbsp; ✦ &nbsp; One iPad</small><h1>Pocket Paws</h1></div>
  <div class="fan">${card('streak')+card('boom')+card('tower')}</div>
  <div class="options">
@@ -69,7 +71,7 @@ function focusCard(i){
 function hand(){
  let h=game.hands[viewer],i=focusIndex,k=h[i],choice=phase==='choose',active=viewer===game.t
  let heading=choice?task.heading:active?'Your hand':'Waiting hand'
- let hint=choice?task.hint:active?'Tap a card to read it.':'You can play Alter the Future NOW between actions.'
+ let hint=choice?task.hint:active?viewer===1?'Tap a card. Watch or listen.':'Tap a card to read it.':'You can play Alter the Future NOW between actions.'
  if(h.length>8)hint+=' Scroll for more cards.'
  let buttons=''
  if(k){
@@ -93,23 +95,58 @@ function hand(){
  <aside>${k?card(k)+'<p>'+rule(k)+'</p><div class="row">'+buttons+'</div>':''}</aside></div></section>`
 }
 function render(){
+ closeHelp()
  callbacks=[];app.scrollTop=0
  if(phase==='board'){app.innerHTML=table();return}
- if(phase==='hand'||(phase==='choose'&&show)){app.innerHTML=hand();return}
+ if(phase==='hand'||(phase==='choose'&&show)){app.innerHTML=hand();addCardHelp();return}
  const locked=task.privateView&&!show
  const reveal=()=>{show=true;focusIndex=0;render()}
  let actions=locked?action('Reveal',reveal,'gold'):task.actions.map(([name,fn],i)=>action(name,fn,i?'':'gold')).join('')
  if(task.privateView&&!locked)actions+=btn('Hide','show=false;render()','soft')
- app.innerHTML=`<div class="screen${seat(viewer)}"><div class="dialog">
+ app.innerHTML=`<div class="screen${seat(viewer)}"><div class="dialog ${phase} ${locked?'locked':'visible'}">
  <small>${names[viewer]} &nbsp; · &nbsp; ${locked?'Private':phase==='won'?'Round over':'Your side'}</small>
  <h2>${locked?'Ready to peek?':task.heading}</h2>
  <div class="body">${locked?card(null):task.body()}</div>
  <p>${locked?'Ask the other player to look away.':task.hint}</p>
  <div class="row">${actions}</div></div></div>`
+ if(!locked)addCardHelp()
+ if(phase==='won')celebrate()
 }
 function hideSecrets(){
+ resetVoice()
  if(phase==='hand')board()
  else if(task?.privateView&&show){show=false;render()}
 }
 window.addEventListener('blur',hideSecrets)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSecrets()})
+function motionOK(){
+ return !matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+function animateDeal(){
+ if(!motionOK()||!Element.prototype.animate)return
+ const pile=app.querySelector('.pile .card').getBoundingClientRect()
+ for(const [side,zone] of [...app.querySelectorAll('.zone')].entries()){
+  const sign=side?1:-1
+  for(const [i,face] of [...zone.querySelectorAll('.handFan .card')].entries()){
+   const end=face.getBoundingClientRect()
+   const angle=parseFloat(face.parentElement.style.getPropertyValue('--a'))*Math.PI/180
+   const dx=(pile.left+pile.width/2-end.left-end.width/2)*sign
+   const dy=(pile.top+pile.height/2-end.top-end.height/2)*sign
+   const x=dx*Math.cos(angle)+dy*Math.sin(angle),y=dy*Math.cos(angle)-dx*Math.sin(angle)
+   face.animate([{transform:'translate('+x+'px,'+y+'px) rotate('+(-angle)+'rad) scale(1.2)',opacity:0},
+    {opacity:1,offset:.18},{transform:'translate(0,0) rotate(0) scale(1)',opacity:1}],
+    {delay:(i*2+side)*42,duration:360,fill:'backwards',easing:'cubic-bezier(.2,.78,.32,1)'})
+  }
+ }
+}
+function celebrate(){
+ if(!motionOK())return
+ const layer=document.createElement('div')
+ layer.className='confetti'
+ for(let i=0;i<42;i++){
+  const s=document.createElement('i')
+  s.style.cssText='left:'+Math.random()*100+'%;background:'+colors[i%5]+';animation-delay:'+Math.random()*.7+'s;--drift:'+(Math.random()*24-12)+'vw'
+  layer.append(s)
+ }
+ app.querySelector('.screen').append(layer)
+}
