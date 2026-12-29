@@ -1,5 +1,5 @@
-// Reading and number practice that lives inside the game. Nothing pops up, nothing
-// is timed or scored, and a question only ever takes the place of an OK button.
+// Reading and number practice as a side quest. On each of their turns the child can tap
+// the gold Challenge button to win a card. It is never required, timed or scored.
 let practice={words:true,sums:true}
 // How hard the questions are, and the current run of first-try hits or misses.
 let skill={words:0,sums:0,run:{words:0,sums:0}}
@@ -8,11 +8,11 @@ try{
  const saved=JSON.parse(localStorage.pawsSkill||'null')
  if(saved?.run)skill=saved
 }catch{}
-const hardest={words:1,sums:2}
+const hardest={words:2,sums:3}
 const plainName=k=>title(k).replace(/ ×\d/,'').replace(' (Curse)','')
 const some=(n,thing)=>(n||'no')+' '+thing+(n===1?'':'s')
 // Each word is its own element, so it can light up as it is read or be tapped alone.
-const wordy=text=>text.split(' ').map(w=>'<span class="w">'+w+'</span>').join(' ')
+const wordy=text=>!text?'':text.split(' ').map(w=>'<span class="w">'+w+'</span>').join(' ')
 const namePlate=k=>wordy(plainName(k))+(title(k).match(/ ×\d/)?.[0]||'')
 
 // Sums that explain what just happened.
@@ -34,61 +34,133 @@ function odds(){
  return '<span class="odds"><span>'+art('boom').repeat(Math.min(4,n))+'</span>'+some(n,'kitten')+' hiding</span>'
 }
 
-// Every other card drawn brings one question, words and numbers in turn.
-function lessonFor(k){
- const g=game,n=g.drawn=(g.drawn||0)+1
- if(!g.solo||n%2||danger())return null
- const kinds=['words','sums'].filter(x=>practice[x])
- if(!kinds.length)return null
- return kinds[(n/2-1)%kinds.length]==='words'?wordLesson(k):sumLesson()
+const kindsOn=()=>['sums','words'].filter(x=>practice[x])
+const kidSeat=()=>game.solo?0:1
+const canTry=()=>game.t===kidSeat()&&viewer===game.t&&!game.challenged&&kindsOn().length>0
+function challengeButton(){
+ return canTry()?'<button class="tryIt" onclick="challenge()">'+icon('star')+'<b>Challenge!</b><span>Win a card</span></button>':''
 }
-function wordLesson(k){
- const answer=plainName(k),names=shuffle([...new Set(ids.map(plainName))].filter(n=>!n.startsWith(answer)&&!answer.startsWith(n)))
- const twin=n=>n[0]===answer[0]
- // Different first letters to begin with. Later the words start alike.
- const pool=skill.words?[...names.filter(twin),...names.filter(n=>!twin(n))]:names.filter(n=>!twin(n))
- const options=shuffle([answer,...pool.slice(0,2)])
+// Leaving and coming back finds the same question, so there is no fishing for an easy one.
+function challenge(){
+ const g=game
+ if(!canTry())return
+ if(!g.quiz){
+  const kinds=kindsOn();g.asked=(g.asked||0)+1
+  g.quiz={...(kinds[(g.asked-1)%kinds.length]==='sums'?sumQuestion():wordQuestion()),missed:[],hinted:false,done:''}
+ }
+ const q=g.quiz
+ ask('challenge',kidSeat(),'Challenge!','',()=>quizView(q),[['Not now',board]])
+ task.quiz=q
+}
+const between=(a,b)=>a+Math.floor(Math.random()*(b-a+1))
+const pickOne=a=>a[randomIndex(a)]
+const sumStories={
+ '+':[(a,b)=>`Toast has ${a} fish. Mint gives Toast ${b} more. How many fish now?`,(a,b)=>`Cloud found ${a} toys. Then Cloud found ${b} more. How many toys now?`,(a,b)=>`Mint ate ${a} treats. Then Mint ate ${b} more. How many treats in all?`],
+ '−':[(a,b)=>`Cloud had ${a} balls of yarn. Then ${b} rolled away. How many are left?`,(a,b)=>`Mint had ${a} treats and ate ${b}. How many are left?`,(a,b)=>`Toast saw ${a} birds. Then ${b} flew away. How many are left?`],
+ '×':[(a,b)=>`There are ${a} cats. Each cat has ${b} toys. How many toys in all?`,(a,b)=>`Mint has ${a} bowls. Each bowl has ${b} fish. How many fish in all?`]
+}
+const sayOp={'+':'plus','−':'minus','×':'times'}
+function sumQuestion(){
+ const hard=skill.sums,p=kidSeat(),mine=game.hands[p].length,r=rivals(p)[0],theirs=game.hands[r].length
+ let op=pickOne([['+','+','−'],['+','−'],['+','−'],['×','×','−']][hard]),a,b,ask
+ if(hard===1&&mine>1&&theirs>1&&mine+theirs<=30&&Math.random()<.35){
+  op='+';a=mine;b=theirs;ask='You have '+a+' cards. '+(game.solo?names[r]:'The other player')+' has '+b+' cards. How many together?'
+ }else if(op==='×'){a=between(2,5);b=between(2,hard>2?6:4)}
+ else if(op==='+'){[a,b]=[[between(2,8),between(1,3)],[between(5,12),between(3,8)],[between(14,60),between(5,19)]][Math.min(2,hard)]}
+ else [a,b]=[[between(4,10),between(1,3)],[between(9,20),between(2,8)],[between(24,80),between(5,19)]][Math.min(2,hard)]
+ ask||=pickOne(sumStories[op])(a,b)
+ const answer=op==='+'?a+b:op==='−'?a-b:a*b
+ const near=shuffle([1,-1,2,-2,...(answer>20?[10,-10]:[]),...(op==='×'?[b,-b]:[])].map(d=>answer+d).filter(n=>n>=0))
+ const options=[answer,...[...new Set(near)].slice(0,2)].sort((x,y)=>x-y)
+ const paws=(op==='−'?a:answer)<=20||op==='×'
+ const hint=op==='×'?'Count by '+b+'. Do it '+a+' times.'
+  :b>10?'First '+(op==='+'?'add':'take away')+' 10. That makes '+(op==='+'?a+10:a-10)+'. Then '+(op==='+'?'add ':'take away ')+(b-10)+' more.'
+  :'Start at '+a+'. Count '+(op==='+'?'up ':'back ')+b+'.'
+ return {kind:'sums',ask,sum:a+' '+op+' '+b,said:'What is '+a+' '+sayOp[op]+' '+b+'?',options,answer,hint,paws,plain:hard<2}
+}
+function wordQuestion(){
+ const hard=skill.words,riddle=hard===2
+ const k=pickOne(ids.filter(k=>!riddle||!/^c\d$/.test(k))),answer=plainName(k)
+ let options
+ if(riddle){
+  // One card from each of three kinds, so only one of them can fit the clue.
+  const used=new Set([family(k).id]);options=[answer]
+  for(const x of shuffle(ids.filter(x=>!/^c\d$/.test(x))))if(options.length<3&&!used.has(family(x).id)){used.add(family(x).id);options.push(plainName(x))}
+ }else{
+  // Different first letters to begin with. Later the words start alike.
+  const twin=n=>n[0]===answer[0],others=shuffle([...new Set(ids.map(plainName))].filter(n=>!n.startsWith(answer)&&!answer.startsWith(n)))
+  options=[answer,...(hard?[...others.filter(twin),...others.filter(n=>!twin(n))]:others.filter(n=>!twin(n))).slice(0,2)]
+ }
  let i=1
  while(i<answer.length&&options.some(o=>o!==answer&&o.startsWith(answer.slice(0,i))))i++
- return {kind:'words',ask:'Which words match the picture?',options,answer,hint:'It starts with '+answer.slice(0,i).trim()+'.'}
+ return {kind:'words',ask:riddle?'Which card does this? '+tip(k):'Which words match the picture?',card:riddle?'':k,options:shuffle(options),answer,hint:'It starts with '+answer.slice(0,i).trim()+'.'}
 }
-function sumLesson(){
- const g=game,mine=g.hands[0].length,players=alive().length,pile=g.deck.length
- let a=mine,b=1,op='+',ask='You had '+some(mine,'card')+'. You drew 1 more.'
- if(skill.sums===1){
-  const r=rivals(0)[0]
-  a=mine+1;b=g.hands[r].length;ask='You have '+a+'. '+names[r]+' has '+b+'. How many together?'
- }else if(skill.sums===2&&pile>=players){
-  a=pile;b=players;op='−';ask='The pile has '+pile+' cards. '+players+' players each draw one.'
- }
- const answer=op==='+'?a+b:a-b,near=shuffle([1,-1,2,-2,...(answer>20?[10,-10]:[])].map(d=>answer+d).filter(n=>n>=0))
- const options=[answer,...near.slice(0,2)].sort((x,y)=>x-y)
- const count=Array.from({length:b},(_,i)=>op==='+'?a+i+1:a-i-1)
- const hint=op==='+'&&answer<=20&&b?'<span class="pips"><span>'+paw.repeat(a)+'</span><span>'+paw.repeat(b)+'</span></span>'
-  :b<=5?'Count '+(op==='+'?'on':'back')+' from '+a+': '+count.join(', ')+'.'
-  :b>=10?a+' + 10 = '+(a+10)+'. Then '+(b-10)+' more.'
-  :'Count on '+b+' more from '+a+'.'
- return {kind:'sums',ask,sum:a+' '+op+' '+b,options,answer,hint}
+// Paws to count: two colours to add, faded ones to take away, and rows for groups.
+function pawCount(q){
+ const [a,op,b]=q.sum.split(' '),row=(n,cl='')=>'<span class="'+cl+'">'+paw.repeat(n)+'</span>'
+ return '<div class="pips '+(op==='×'?'rows':'')+'">'+(op==='+'?row(+a)+row(+b,'more'):op==='−'?row(a-b)+row(+b,'less'):row(+b).repeat(+a))+'</div>'
 }
-function lessonView(l){
- return '<p>'+wordy(l.ask)+'</p>'+(l.sum?'<div class="sum">'+l.sum+' = <b>?</b></div>':'')+'<p class="nudge"></p>'+
-  '<div class="bar">'+l.options.map(o=>'<button class="plain choice" data-value="'+o+'" onclick="answer(this)">'+o+'</button>').join('')+'</div>'
+const readButton=part=>'<button class="hear round" aria-label="Read the '+part+' aloud" onclick="readQuiz(\''+part+'\',this)">'+icon('hear')+'</button>'
+function quizView(q){
+ const over=q.done==='over',help=q.hinted||q.missed.length>0
+ const face=q.card?'<div class="'+(q.done?'':'mystery')+'">'+card(q.card).replace(/aria-label="[^"]*"/,'aria-label="Which card is this?"')+'</div>':''
+ const sum=q.sum&&(q.plain||help||q.done)?'<div class="sum">'+q.sum+' = <b>'+(q.done?q.answer:'?')+'</b></div>':''
+ const note=over?'<p class="nudge">'+wordy('It’s '+q.answer+'. Good thinking! Try a new one next turn.')+'</p>'
+  :q.done?'<p class="nudge">'+wordy(q.missed.length?'You got it!':'Right the first time!')+'</p>'
+  :help?'<div class="nudge">'+readButton('hint')+'<p>'+wordy(q.hint)+'</p></div>'+(q.paws?pawCount(q):'')
+  :'<button class="plain hintButton" onclick="showHint()">'+icon('bulb')+'Hint</button>'
+ return face+'<div class="question">'+readButton('question')+'<p>'+wordy(q.ask)+'</p></div>'+sum+note+
+  '<div class="bar">'+q.options.map(o=>{
+   const right=o===q.answer,off=q.done||q.missed.includes(o)
+   return '<button class="'+(q.done&&right?'go right':'plain')+' choice '+q.kind+'" data-value="'+o+'"'+(off?' disabled':'')+' onclick="answer(this)">'+o+'</button>'
+  }).join('')+'</div>'
+}
+// The words on screen come first, then the sum said in words.
+function readQuiz(part,button){
+ if(playing?.button===button)return stopTalking()
+ const q=task?.quiz
+ if(!q)return
+ const text=part==='hint'?q.hint:q.ask+(q.said?' '+q.said:'')
+ say(text,canRead(),button,null,()=>{button.outerHTML='<span class="silentNote">No voice played</span>'},button.parentElement.querySelectorAll('.w'))
+}
+function showHint(){
+ task.quiz.hinted=true;render()
+ const button=app.querySelector('.nudge .hear')
+ if(button)readQuiz('hint',button)
 }
 function answer(button){
- const current=task,l=current?.lesson,view=button.closest('.drawView')
- if(!l||l.done)return
- if(button.dataset.value!==String(l.answer)){
-  l.missed=true;button.disabled=true
-  view.querySelector('.nudge').innerHTML=l.hint
+ const g=game,q=g.quiz,current=task
+ if(!q||q.done)return
+ if(button.dataset.value===String(q.answer)){
+  q.done='won';g.challenged=true;grade(q.kind,!q.missed.length);current.actions=[];render();fx('saved',0,1,.7)
+  setTimeout(()=>{if(task===current&&game===g){g.quiz=null;prize(!q.missed.length)}},1100)
   return
  }
- l.done=true;grade(l.kind,!l.missed)
- for(const b of view.querySelectorAll('.choice'))if(b!==button)b.disabled=true
- button.classList.replace('plain','go')
- view.classList.remove('mystery')
- if(l.sum)view.querySelector('.sum b').textContent=l.answer
- fx('peek',0,1,.6)
- setTimeout(()=>{if(task===current)current.tuck()},1000)
+ q.missed.push(q.options.find(o=>String(o)===button.dataset.value))
+ if(q.missed.length>1){
+  q.done='over';g.challenged=true;g.quiz=null;grade(q.kind,false);current.actions=[['OK',board]]
+ }
+ render()
+}
+// Strong cards from the chosen deck. A Defuse turns up now and then, not every time.
+function prizes(n){
+ const list=['no','attack','skip','see',...(game.mode>1?['super','target','alter']:[]),...(game.mode>2?['five','alter5','take']:[])]
+ const won=shuffle(list).slice(0,n)
+ if(Math.random()<n*.05)won[randomIndex(won)]='safe'
+ return won
+}
+// With two people at the iPad the prize waits behind the usual curtain.
+function prize(choice){
+ const won=prizes(choice?3:1),p=kidSeat()
+ if(choice)ask('prize',p,'Pick your prize!','Tap the card you want to keep.',()=>'<div class="lineup">'+won.map(k=>'<div class="next">'+card(k,bind(()=>keep(k)))+'</div>').join('')+'</div>',[],true)
+ else ask('prize',p,'You won a card!',tip(won[0]),()=>card(won[0]),[['Keep it',()=>keep(won[0])]],true)
+}
+function keep(k){
+ const g=game,p=kidSeat(),h=g.hands[p]
+ h.push(k);g.fresh[p]=h.length-1;g.log=g.solo?'You won '+plainName(k)+'!':'Child won a card!';fx('grab')
+ board()
+ // Show it straight away, ready to play now or save for later.
+ if(g.solo&&!g.blind[0])openHand(0)
 }
 // Three right in a row makes the next ones a little harder, two misses a little easier.
 function grade(kind,right){
@@ -115,7 +187,8 @@ function follow(u,words){
   spots.forEach((w,i)=>w.classList.toggle('now',i===at))
  }
 }
-const canRead=()=>alone()?localEnglish():viewer===1&&phase!=='menu'&&voice
+// A challenge gives nothing away, so it can be read aloud with two people there.
+const canRead=()=>alone()||phase==='challenge'?localEnglish():viewer===1&&phase!=='menu'&&voice
 document.addEventListener('click',e=>{
  const word=e.target.closest?.('.w'),chosen=word&&canRead()
  if(!chosen||word.closest('button,[inert]'))return

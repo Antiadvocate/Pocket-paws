@@ -93,6 +93,8 @@ const symbols={
  jump:'<path d="m4 5 7 7-7 7M12 5l7 7-7 7" stroke-width="4"/>',
  swirl:'<path d="M4 8h12M12 4l4 4-4 4M20 16H8m4-4-4 4 4 4" stroke-width="3.200"/>',
  alert:'<path d="M12 4v9M12 19v.1" stroke-width="5"/>',
+ star:'<path d="m12 2 3 6.500 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.100l1.400-7L2 9.300l7-.8z" fill="currentColor"/>',
+ bulb:'<path d="M8.500 16.500C8.500 14 5.500 13 5.500 9a6.500 6.500 0 0 1 13 0c0 4-3 5-3 7.500zM9.500 21h5"/>',
  words:'<path d="M2 19 7 5l5 14M4 14h6M21 10v9M21 14.500a3.300 4 0 1 1-6.600 0 3.300 4 0 1 1 6.600 0" stroke-width="2.600"/>',
  sums:'<path d="M12 4v16M4 12h16" stroke-width="4"/>',
  pause:'<path d="M8 5v14M16 5v14" stroke-width="4.5"/>',
@@ -179,7 +181,7 @@ function settings(){
  <div class="list">
  <button id="effects" role="switch" aria-checked="${soundOn}" onclick="toggleEffects(this)">${icon('hear')}<span>Sounds</span><i class="switch"></i></button>
  ${playingNow&&game.solo?'':`<button id="audioSetup" onclick="setupAudio()">${icon('phones')}<span>Headphones</span><em>${voice?'On':'Off'}</em>${icon('next')}</button>`}
- ${playingNow&&!game.solo?'':['words','sums'].map(x=>`<button role="switch" aria-checked="${practice[x]}" onclick="togglePractice('${x}',this)">${icon(x)}<span>${x==='words'?'Word':'Number'} practice</span>${playingNow?'':'<em>When alone</em>'}<i class="switch"></i></button>`).join('')}
+ ${['words','sums'].map(x=>`<button role="switch" aria-checked="${practice[x]}" onclick="togglePractice('${x}',this)">${icon(x)}<span>${x==='words'?'Word':'Number'} challenges</span><i class="switch"></i></button>`).join('')}
  ${playingNow?'':`<button onclick="closeHelp();guide()">${icon('ask')}<span>How to play</span>${icon('next')}</button>`}
  </div></div>`)
 }

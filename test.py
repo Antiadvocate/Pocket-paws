@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import os
+import os, re
 
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
@@ -30,7 +30,7 @@ with sync_playwright() as p:
     page.locator('.deckBox').nth(1).tap()
     assert page.evaluate("mode===1&&localStorage.pawsMode==='1'")
     page.locator('.deckBox').nth(3).tap()
-    page.get_by_text('Play',exact=True).tap()
+    page.locator('button',has_text=re.compile(r'^\s*Play\s*$')).tap()
     assert page.locator('.banner').count()==1
     assert page.locator('.zone .back').count()==16
     assert page.evaluate("game.deck.length===83")
@@ -38,7 +38,7 @@ with sync_playwright() as p:
     assert page.locator('.spread .card').count()==8
     page.locator('.spread .card').nth(2).tap()
     assert page.evaluate("focusIndex===2")
-    page.get_by_text('Hide',exact=True).tap()
+    page.locator('button',has_text=re.compile(r'^\s*Hide\s*$')).tap()
     assert not page.locator('.spread').count()
     page.evaluate("game.t=1;game.deck.unshift('tower');board()")
     page.locator('button.drawStack').tap()
@@ -48,14 +48,14 @@ with sync_playwright() as p:
     # The child is never timed, so the card waits for a tap.
     page.wait_for_timeout(4800)
     assert page.evaluate("phase==='drawPeek'") and not page.locator('.timed').count()
-    page.get_by_text('OK',exact=True).tap()
+    page.locator('button',has_text=re.compile(r'^\s*OK\s*$')).tap()
     page.wait_for_function("phase==='board'",timeout=2000)
     assert page.evaluate("phase==='board'&&game.t===0&&game.hands[1].at(-1)==='tower'")
     assert page.locator('.board [data-face]').count()==0
     page.locator('.waiting .handFan').tap()
     assert page.evaluate("viewer===1&&focusIndex===8")
     assert not page.locator('button.drawStack').count()
-    page.get_by_text('Hide',exact=True).tap()
+    page.locator('button',has_text=re.compile(r'^\s*Hide\s*$')).tap()
     page.locator('.active .handFan').tap()
     page.evaluate("game.deck.unshift('see')")
     page.locator('button.drawStack').tap()
@@ -77,7 +77,7 @@ with sync_playwright() as p:
     assert page.evaluate("document.body.dataset.mood==='child'")
     top=page.evaluate('game.deck[4]')
     page.locator('.lineup .card').last.tap()
-    page.get_by_text('Done',exact=True).tap()
+    page.locator('button',has_text=re.compile(r'^\s*Done\s*$')).tap()
     assert page.evaluate('game.deck[0]')==top
     page.evaluate("game.hands=[['no'],['attack']];game.t=1;board();play(1,[0])")
     page.locator('.interrupt').tap()
@@ -86,7 +86,7 @@ with sync_playwright() as p:
     assert page.evaluate("viewer===1&&phase==='reply'")
     page.wait_for_timeout(6500)
     assert page.evaluate("phase==='reply'") and not page.locator('.timed').count()
-    page.get_by_text('OK',exact=True).tap()
+    page.locator('button',has_text=re.compile(r'^\s*OK\s*$')).tap()
     page.wait_for_function("phase==='board'",timeout=2000)
     assert page.evaluate("game.t===1&&game.left===1")
     # The adult's side still answers for itself after a few seconds.
@@ -178,7 +178,7 @@ with sync_playwright() as p:
         assert js("phase==='reply'&&game.last==='see'")
         js("game.deck=['safe','see','mark','boom'];insert(game.t,'mix','Choose',board)")
         assert not page.locator('#position').count()
-        page.get_by_text('Look',exact=True).tap()
+        page.locator('button',has_text=re.compile(r'^\s*Look\s*$')).tap()
         page.get_by_text('Middle',exact=True).tap()
         page.get_by_text('Put it back',exact=True).tap()
         assert js("game.deck[2]==='mix'&&phase==='board'")
@@ -201,10 +201,10 @@ with sync_playwright() as p:
     page.get_by_text('Steal',exact=True).tap()
     assert js("phase==='reply'&&game.hands[0].join()==='skip'")
     # OK lets a card happen without waiting for the clock.
-    page.get_by_text('OK',exact=True).tap()
+    page.locator('button',has_text=re.compile(r'^\s*OK\s*$')).tap()
     assert js("phase==='peek'&&!show")
-    page.get_by_text('Look',exact=True).tap()
-    page.get_by_text('OK',exact=True).tap()
+    page.locator('button',has_text=re.compile(r'^\s*Look\s*$')).tap()
+    page.locator('button',has_text=re.compile(r'^\s*OK\s*$')).tap()
     assert js("phase==='board'&&game.hands[0].includes('safe')")
     # Only cards that can be played offer a way to play them.
     js("game.hands[0]=['safe','c1'];board();openHand(0)")

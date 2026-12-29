@@ -6,7 +6,7 @@ The other player needs to look away during private peeks. The colour, small pict
 
 To play alone, pick **1 cat**, **2 cats** or **3 cats** on the first screen, then **Easy**, **Medium** or **Hard**. The child plays from the bottom of the screen with no time limits. The table is pink when it’s their turn to tap and blue while a cat is thinking. The level changes how well the cats plan, remember and use Nope. They never look at hidden cards.
 
-Playing alone also slips in some reading and numbers. Every other card drawn asks for its name or a small sum in place of the OK button, with no timer or score. Tap any word to hear it. Turn either kind off with **Word practice** and **Number practice** in Settings or Pause.
+There’s also a gold **Challenge** button on each of the child’s turns. They can answer a reading or number question to win a strong card, with a speaker to read the question and a free hint. It’s never required, timed or scored. Turn either kind off in Settings or Pause.
 
 See the [family table guide](Pocket-Paws-guide.pdf) for deck counts and rules.
 
@@ -26,7 +26,7 @@ The round in progress is saved after each play, so **Continue** brings it back i
 
 - Edit `cards.txt` and `play.js` for card data and rules.
 - Edit `bots.js` for how the cats think. The three numbers in each `chance(…)` are Easy, Medium and Hard.
-- Edit `learn.js` for the reading and number questions.
+- Edit `learn.js` for the reading and number challenges and their prizes.
 - Edit `game.html`, `style.css` and `ui.js` for the screens and touch controls. Sizes use `--u`, one hundredth of the short side of a landscape iPad. Card colours are the `suits` list in `game.html`.
 - Edit `table.js` for the moving background and card motion. It respects Reduce Motion.
 - Edit `help.js` for the one-line card tips, picture demos, settings and speech. Sound effects live in `effects/` and play through `sound.js`.

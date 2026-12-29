@@ -65,7 +65,7 @@ function passTurn(){
  g.left=1;g.attacked=false;g.plays=0;g.t=after(g.t)
 }
 function finish(all=false){
- game.plays=0
+ game.plays=0;game.challenged=false;game.quiz=null
  if(all||game.out[game.t]||--game.left===0)passTurn()
  turnCue()
  board()
@@ -243,7 +243,9 @@ function bark(p){
  g.bark=p;g.log='Barking Kitten waiting';board()
 }
 function attack(target,n){
- let g=game;g.left=n+(g.attacked?g.left:0);g.attacked=true;g.t=target;g.plays=0;board();turnCue(.12)
+ let g=game;g.left=n+(g.attacked?g.left:0);g.attacked=true
+ if(target!==g.t){g.challenged=false;g.quiz=null}
+ g.t=target;g.plays=0;board();turnCue(.12)
 }
 const lineup=order=>'<div class="lineup">'+order.map((x,i)=>'<div class="next"><em>'+(i+1)+'</em>'+card(x)+'</div>').join('')+'</div>'+tally(order)
 const tally=order=>kid(viewer)?'<p class="ahead">'+wordy(ahead(order))+'</p>':''
