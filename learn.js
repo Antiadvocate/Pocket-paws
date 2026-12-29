@@ -1,6 +1,6 @@
 // Reading and number practice as a side quest. On each of their turns the child can tap
 // the gold Challenge button to win a card. It is never required, timed or scored.
-let practice={words:true,sums:true}
+let practice={words:true,sums:true,ideas:true}
 // Where the child is on each ladder in lessons.js, the run of right or wrong answers
 // this game, the ideas already introduced, and the last questions, so none comes straight back.
 let skill={words:0,sums:0,run:{words:0,sums:0},played:{},met:[],recent:[]}
@@ -38,7 +38,7 @@ function odds(){
  return '<span class="odds"><span>'+art('boom').repeat(Math.min(4,n))+'</span>'+some(n,'kitten')+' hiding</span>'
 }
 
-const kindsOn=()=>['sums','words'].filter(x=>practice[x])
+const kindsOn=()=>['sums','words','ideas'].filter(x=>practice[x])
 const kidSeat=()=>game.solo?0:1
 const canTry=()=>game.t===kidSeat()&&viewer===game.t&&!game.challenged&&kindsOn().length>0
 function challengeButton(){
@@ -50,9 +50,12 @@ function challenge(){
  if(!canTry())return
  if(!g.quiz?.topic){
   const kinds=kindsOn();g.asked=(g.asked||0)+1
-  g.quiz=nextQuestion(kinds[(g.asked-1)%kinds.length]);saveSkill()
+  const kind=kinds[(g.asked-1)%kinds.length]
+  g.quiz=freshQuestion(kind)||(kind==='ideas'?nextIdea():nextQuestion(kind))
+  if(kind==='ideas'||g.quiz.fresh)skill.recent=[...skill.recent,g.quiz.ask].slice(-120)
+  saveSkill()
  }
- const q=g.quiz,lesson=ladder[q.kind].find(t=>t.name===q.topic).lesson
+ const q=g.quiz,lesson=ladder[q.kind]?.find(t=>t.name===q.topic)?.lesson
  if(lesson&&!skill.met.includes(q.topic)){
   // The first question after a new idea comes with its hint already open.
   const begin=()=>{skill.met.push(q.topic);q.help=2;saveSkill();challenge()}
@@ -60,7 +63,7 @@ function challenge(){
   task.lesson=lesson
   return
  }
- ask('challenge',kidSeat(),'Challenge: '+q.topic,'',()=>quizView(q),[['Not now',board]])
+ ask('challenge',kidSeat(),'Challenge: '+q.topic,'',()=>q.kind==='ideas'?ideaView(q):quizView(q),[['Not now',board]])
  task.quiz=q
 }
 // Paws to count. Colours mark the parts, and faded ones are taken away.
@@ -73,9 +76,9 @@ function quizView(q){
  const help=q.help
  const face=q.card?'<div class="'+(q.done?'':'mystery')+'">'+card(q.card).replace(/aria-label="[^"]*"/,'aria-label="Which card is this?"')+'</div>':''
  const sum=q.show&&(q.plain||help||q.done)?'<div class="sum">'+q.show.replace('?','<b>'+(q.done?q.answer:q.blank||'?')+'</b>')+'</div>':''
- const note=q.done==='over'?'<div class="nudge"><p>'+wordy('The answer is '+q.answer+'. Try a new one next turn!')+'</p></div>'+pawRows(q.pic)
+ const note=q.done==='over'?'<div class="nudge"><p>'+wordy('The answer is '+q.answer+'. Try a new one next turn!')+'</p></div>'+(q.why?'<div class="nudge why">'+readButton('why')+'<p>'+wordy(q.why)+'</p></div>':'')+(q.why&&q.pic?.length>3?'':pawRows(q.pic))
   :q.done?'<div class="nudge"><p>'+wordy('You got it!')+'</p></div>'
-  :help?'<div class="nudge">'+readButton('hint')+'<p>'+wordy(q.hint)+'</p>'+(q.pic&&help<2?'<button class="plain hintButton" onclick="showHint()">'+icon('bulb')+'Show me</button>':'')+'</div>'+(help>1?pawRows(q.pic):'')
+  :help?'<div class="nudge">'+readButton('hint')+'<p>'+wordy(q.nudges?.at(-1)||q.hint)+'</p>'+(q.pic&&help<2?'<button class="plain hintButton" onclick="showHint()">'+icon('bulb')+'Show me</button>':moreButton(q))+'</div>'+(help>1?pawRows(q.pic):'')
   :'<button class="plain hintButton" onclick="showHint()">'+icon('bulb')+'Hint</button>'
  return face+'<div class="question">'+readButton('question')+'<p>'+wordy(q.ask)+'</p></div>'+sum+note+
   '<div class="bar">'+q.options.map(o=>{
@@ -88,7 +91,7 @@ function readQuiz(part,button){
  if(playing?.button===button)return stopTalking()
  const q=task?.quiz||task?.lesson
  if(!q)return
- const text=(part==='hint'?q.hint:(q.ask||q.text)+(q.said?' '+q.said:'')).replace('___','blank')
+ const text=(part==='hint'?q.nudges?.at(-1)||q.hint:part==='nudge'?q.nudges.at(-1):part==='why'?q.why:(q.ask||q.text)+(q.said?' '+q.said:'')).replace('___','blank')
  say(text,canRead(),button,null,()=>{button.outerHTML='<span class="silentNote">No voice played</span>'},button.parentElement.querySelectorAll('.w'))
 }
 // Hints come one at a time: words first, then a picture to count. None gives the answer.
@@ -103,12 +106,13 @@ function showHint(){
 function answer(button){
  const g=game,q=g.quiz,current=task
  if(!q||q.done)return
+ tutorCall?.abort()
  const right=button.dataset.value===String(q.answer)
  q.done=right?'won':'over';g.challenged=true;g.quiz=null
  grade(q.kind,right?q.hinted?'helped':'first':'missed')
  current.actions=right?[]:[['Draw',()=>{board();draw()}]]
  render()
- if(!right)return
+ if(!right){explainMiss(q,button.dataset.value);return}
  fx('saved',0,1,.7)
  setTimeout(()=>{if(task===current&&game===g)prize()},1100)
 }
@@ -131,16 +135,16 @@ function keep(k){
  // Show it straight away, ready to play now or save for later.
  if(g.solo&&!g.blind[0])openHand(0)
 }
-// Every right answer without help climbs a step, and three in a row jump to the next idea.
+// It follows the answers, not the cards: a big hand can be luck. The first right answer
+// climbs a step, and each one after it in a row goes straight to the next idea.
 // Help stays put, and two misses in a row step back down.
 function grade(kind,how){
  const run=skill.run,now=skill[kind]
- let next=now+(how==='first')
  run[kind]=how==='first'?Math.max(0,run[kind])+1:how==='missed'?Math.min(0,run[kind])-1:0
- if(run[kind]>=3){next=((now>>1)+1)*2;run[kind]=0}
+ let next=run[kind]>1?((now>>1)+1)*2:run[kind]>0?now+1:now
  if(run[kind]<=-2){next=now-1;run[kind]=0}
  skill[kind]=Math.max(0,Math.min(topStep(kind),next));skill.played[kind]=true
- saveSkill()
+ saveSkill();restock()
 }
 // A new game warms up one step lower than the last one finished, then climbs again.
 function warmUp(){
@@ -151,7 +155,7 @@ function setLevel(kind,topic){
  skill[kind]=topic*2;skill.run[kind]=0;skill.played[kind]=false;saveSkill()
 }
 const levelPicker=kind=>'<label>'+icon(kind)+'<span>'+(kind==='sums'?'Number':'Word')+' level</span><select onchange="setLevel(\''+kind+'\',+this.value)">'+
- ladder[kind].map((t,i)=>'<option value="'+i+'"'+(i===skill[kind]>>1?' selected':'')+'>'+(i+1)+'. '+t.name+'</option>').join('')+'</select></label>'
+ ladder[kind].map((t,i)=>'<option value="'+i+'"'+(i===Math.min(ladder[kind].length-1,skill[kind]>>1)?' selected':'')+'>'+(i+1)+'. '+t.name+'</option>').join('')+'</select></label>'
 function togglePractice(kind,button){
  practice[kind]=!practice[kind]
  try{localStorage.pawsPractice=JSON.stringify(practice)}catch{}

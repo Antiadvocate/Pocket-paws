@@ -20,7 +20,7 @@ const guarded=p=>game.hands[p].includes('streak')&&!game.hands[p].includes('boom
 // Forget what cats have seen of the pile, except for one who still knows.
 function forget(keep=-1){game.mind=game.mind.map((m,i)=>i===keep?m:[])}
 function start(){
- warmUp()
+ warmUp();restock()
  const seats=foes?foes+1:2,solo=foes>0
  let deck=[],stash=[],all=mode===3
  for(let k of ids){
@@ -58,7 +58,8 @@ function board(){
  const g=game
  if(g.out[g.t])passTurn()
  seatNames()
- phase='board';show=false;task=null;viewer=g.solo?0:g.t;selected=[];focusIndex=-1;render();turnBanner();saveRound()
+ phase='board';if(slotShown)voiceSlot()
+ show=false;task=null;viewer=g.solo?0:g.t;selected=[];focusIndex=-1;render();turnBanner();saveRound()
  if(bot(g.t))think(()=>botTurn(g.t),1100)
 }
 function passTurn(){

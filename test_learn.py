@@ -21,25 +21,31 @@ with sync_playwright() as p:
         need(n<2||topic.name.startsWith('Bigger')||topic.lesson,topic.name)
         if(topic.lesson)need(lit(wordy(topic.lesson.text),topic.lesson.text)&&topic.lesson.text.length<130,topic.name)
         for(foes of [0,2]){start();thinking++
-        for(let i=0;i<240;i++){
+        for(let i=0;i<(kind==='sums'?300:240);i++){
           skill[kind]=n*2+i%2;if(i%40===0)skill.recent=[]
-          const l=skill[kind]===topStep(kind)?{kind,said:'',...topic.make(1)}:nextQuestion(kind);kind==='sums'?sums++:words++
+          const l=i>239?{kind,said:'',...topic.make(i%11+1)}:skill[kind]===topStep(kind)?{kind,said:'',...topic.make(1)}:nextQuestion(kind);kind==='sums'?sums++:words++
           (variety[topic.name+i%2]||=new Set).add(l.ask+(l.show||l.answer)+l.options)
           need(l.options.length===3&&new Set(l.options).size===3&&l.options.filter(o=>o===l.answer).length===1,l)
-          need(!/undefined|NaN|null|false/.test(l.ask+l.hint+l.said+(l.show||''))&&l.hint&&l.ask.length<135,l)
+          need(!/undefined|NaN|null|false/.test(l.ask+l.hint+l.said+(l.show||''))&&l.hint&&l.ask.length<(topic.name==='Detective'?175:135),l)
           need(!l.show||l.show.split('?').length===2,l)
-          need(kind!=='sums'||l.options.every(o=>typeof o!=='number'||o>0&&Number.isInteger(o)),l)
+          need(kind!=='sums'||l.options.every(o=>typeof o!=='number'||(o>0||topic.name==='Leftovers'&&!o)&&Number.isInteger(o)),l)
           // Hints never say the answer outright.
           if(typeof l.answer==='number')need(!new RegExp('(is|makes) '+l.answer+'\\b').test(l.hint),l)
           else if(l.answer.length>1&&!['The same'].includes(l.answer))need(!new RegExp('\\b'+l.answer+'\\b','i').test(l.hint),l)
           // Work the sum out again from what is on screen.
           if(typeof l.answer==='number'&&l.show){
             const full=l.show.replace('?',l.answer)
-            if(full.includes('of')){const [p,all]=[full.startsWith('Half')?2:4,+full.match(/of (\d+)/)[1]];need(all/p===l.answer,l)}
+            if(full.includes('of')){const share={Half:1/2,Quarter:1/4,'A quarter':1/4,'Three quarters':3/4,'Two thirds':2/3,'Two fifths':2/5,'Three fifths':3/5}[full.split(' of ')[0]];need(Math.abs(+full.match(/of (\d+)/)[1]*share-l.answer)<1e-9,l)}
             else if(full.includes('=')){const [x,y]=full.split('=').map(e=>eval(e.replace(/−/g,'-').replace(/×/g,'*').replace(/÷/g,'/')));need(x===y,l)}
             else{const v=full.split(', ').map(Number);need(v.length===4&&v.every((x,i)=>!i||x-v[i-1]===v[1]-v[0]),l)}
           }
           if(topic.name==='Secret prices'){const [m,one]=[l.ask.match(/cost (\d+)/)[1],l.ask.match(/One .* cost (\d+)/)[1]];need(one-m/(l.ask.startsWith('Three')?3:2)===l.answer,l)}
+          if(topic.name==='Leftovers'){const [x,y]=l.ask.match(/\d+/g);need(x%y===l.answer,l)}
+          if(topic.name==='Detective'){
+            // Try every way to deal the three things out. All that fit must agree.
+            const [,a,b,c,x,y,z]=l.ask.match(/^(\w+), (\w+) and (\w+) share a (\w+), a (\w+) and a (\w+)\./),who=[a,b,c],fits=[[x,y,z],[x,z,y],[y,x,z],[y,z,x],[z,x,y],[z,y,x]].filter(d=>l.ask.split(/[.?] ?/).slice(1).every(t=>{const m=t.match(/^(\w+) (has|does not have) the (\w+)(?: or the (\w+))?$/);return !m||(m[2]==='has')===[m[3],m[4]].includes(d[who.indexOf(m[1])])}))
+            const m=l.ask.match(/What does (\w+) have/),t=l.ask.match(/Who has the (\w+)/),found=new Set(fits.map(d=>m?d[who.indexOf(m[1])]:who[d.indexOf(t[1])]))
+            need(found.size===1&&[...found][0].toLowerCase()===String(l.answer).toLowerCase(),l)}
           if(topic.name==='Chance'){const m=[...l.ask.matchAll(/has (\d+) cards,? and (\d+)/g)].map(x=>x[2]/x[1]);
             need(m.length===1?l.answer.split(' in ').reduce((a,b)=>a/b)===m[0]:l.answer===(Math.abs(m[0]-m[1])<1e-9?'The same':m[0]<m[1]?'Pile A':'Pile B'),l)
             if(l.pic)need(l.pic.flat().filter(x=>x[1]==='bad').reduce((a,x)=>a+x[0],0)===[...l.ask.matchAll(/cards,? and (\d+)/g)].reduce((a,x)=>a+ +x[1],0),l)}
@@ -49,7 +55,7 @@ with sync_playwright() as p:
         }}
       })
       // Few repeats among 240 of each step, so answers can't be learned by heart.
-      for(const [name,seen] of Object.entries(variety))need(seen.size>(/Look|Chance1|patterns0/.test(name)?25:120),[name,seen.size])
+      for(const [name,seen] of Object.entries(variety))need(seen.size>(/Look|Chance1|patterns0|builders/.test(name)?25:120),[name,seen.size])
       for(const m of [0,1,2,3]){mode=m;foes=1;start();const deck=new Set([...game.deck,...game.hands.flat(),'safe'])
         for(let i=0;i<300;i++){const w=prizes();need(new Set(w).size===3&&w.every(k=>deck.has(k)),[m,w,[...deck]])}}
       for(const k of ids){
@@ -117,11 +123,11 @@ with sync_playwright() as p:
     js("openHand(0)")
     button.tap()
     assert js("phase==='challenge'")
-    # A right answer climbs a step and three in a row jump to the next idea. Help or one
+    # A right answer climbs a step, and each one after it in a row goes to the next idea. Help or one
     # miss stays, two in a row go back, and it all stays on the ladder.
     climb="(kind,hows)=>{skill[kind]=4;skill.run[kind]=0;return hows.map(h=>{grade(kind,h);return skill[kind]}).join()}"
-    assert js("("+climb+")('sums',['first','first','first','first','helped','missed','missed','missed','first'])")=='5,6,8,9,9,9,8,8,9'
-    assert js("(()=>{for(let i=0;i<60;i++)grade('sums','first');const top=skill.sums;for(let i=0;i<60;i++)grade('sums','missed');return top===topStep('sums')&&skill.sums===0})()")
+    assert js("("+climb+")('sums',['first','first','first','first','helped','missed','missed','missed','first'])")=='5,6,8,10,10,10,9,9,10'
+    assert js("(()=>{for(let i=0;i<60;i++)grade('sums','first');const top=skill.sums;for(let i=0;i<120;i++)grade('sums','missed');return top===topStep('sums')&&skill.sums===0})()")
     # A new game warms up one step lower, but only after some were answered.
     assert js("(()=>{skill.sums=9;skill.played={};start();const same=skill.sums;grade('sums','helped');start();const down=skill.sums;start();return [same,down,skill.sums].join()})()")=='9,8,8'
     # A new idea opens with an example, then a question with its help already showing.
@@ -164,7 +170,7 @@ with sync_playwright() as p:
     js(setup,{})
     button.tap()
     assert js("game.quiz.kind==='words'")
-    js("practice.words=false")
+    js("practice.words=practice.ideas=false")
     js(setup,{})
     assert not button.count()
     # With two people only the child gets it, and the prize waits behind the curtain.
@@ -221,17 +227,137 @@ with sync_playwright() as p:
     # With no voice the speaker says so and leaves the question alone.
     js("last.onerror()")
     assert page.locator('.silentNote').count()==1 and page.locator('.choice').count()==3
+    # The tutor is a small extra: off at first, Haiku only, a few short calls and no more.
+    js("""()=>{window.asks=[];window.reply='Try counting on your fingers.';window.tier='quick';window.spoke=[];practice={words:false,sums:true}
+        askClaude=async(q,o)=>{asks.push([q,o]);if(typeof reply==='object')throw reply;return {text:reply,truncated:false,modelTierApplied:tier}}
+        skill.met=ladder.sums.map(t=>t.name);skill.sums=30;tutor.used=0;foes=1;stocked=1e15;menu()}""")
+    ready="g=>{closeHelp();skill.sums=30;foes=1;start();thinking++;botTurn=()=>{};game.t=0;board();challenge()}"
+    js(ready)
+    js("showHint();showHint()")
+    assert not page.get_by_text('More help').count() and not js("asks.length")
+    js("menu()")
+    page.locator('#gear').tap()
+    page.get_by_role('switch',name='Claude tutor').tap()
+    page.wait_for_function("tutor.on")
+    assert '1 of 60 today' in page.locator('#tutor').inner_text()
+    js(ready)
+    js("showHint();showHint()")
+    page.get_by_text('More help').tap()
+    page.wait_for_function("task.quiz.nudges?.length===1&&!task.quiz.asking")
+    assert page.locator('.nudge p').inner_text()=='Try counting on your fingers.'
+    assert js("asks.every(a=>a[1].model==='claude-haiku-5-5'&&a[1].modelTier==='quick'&&a[1].effort==='low'&&a[0].length<1800)")
+    assert js("asks.at(-1)[0].includes(task.quiz.ask)&&!/Child|You:/.test(asks.at(-1)[0])")
+    # A nudge that gives the answer away, or has a wrong sum in it, is never shown.
+    js("reply='So it is '+task.quiz.answer+'!'")
+    page.get_by_text('More help').tap()
+    page.wait_for_function("task.quiz.quiet")
+    assert page.locator('.nudge p').inner_text()=='Try counting on your fingers.' and not page.get_by_text('More help').count()
+    assert js("tidy('You know 3 + 4 = 8.')===''&&tidy('3 + 4 = 7, then 7 + 1 = 8.')!==''&&!tidy('x'.repeat(200))&&givesAway('That makes seven.',7)&&givesAway('One in ten? 1 in 10!','1 in 10')&&!givesAway('Count to 17.',7)")
+    # A miss is explained in plain text, and the draw is still right there.
+    js("reply='Count <b>slowly</b> next time.'")
+    choice(False).tap()
+    page.wait_for_function("task.quiz.why")
+    assert page.locator('.why p').inner_text()=='Count bslowly/b next time.' and page.locator('.dialog>.bar button').all_inner_texts()==['Draw']
+    # A right answer costs nothing.
+    n=js("asks.length")
+    js(ready)
+    choice(True).tap()
+    page.wait_for_function("phase==='prize'")
+    assert js("asks.length")==n
+    # It rests after a limit, stops for the day, and switches off if a bigger model answers.
+    js("reply={code:'rate_limited'}")
+    js(ready)
+    choice(False).tap()
+    page.wait_for_function("tutorRest>Date.now()")
+    js(ready)
+    choice(False).tap()
+    assert js("asks.length")==n+1
+    js("tutorRest=0;tutor.used=60;reply='Hi.'")
+    js(ready)
+    choice(False).tap()
+    assert js("asks.length")==n+1
+    js("tutor.used=0;tier='default'")
+    js(ready)
+    choice(False).tap()
+    page.wait_for_function("!tutor.on")
+    assert not js("task.quiz.why")
+    # Claude's voice reads when there is one, and this device's voice steps in when it fails.
+    js("""()=>{tutor.on=true;tier='quick';warmVoice={speak:t=>{spoke.push(t);return window.bad?Promise.reject({code:'upstream_error'}):new Promise(r=>window.done=r)},stop:async()=>{}}}""")
+    js(ready)
+    said=js("lines.length")
+    page.locator('.question .hear').tap()
+    assert js("spoke.length===1&&!!playing") and js("lines.length")==said
+    js("done()")
+    page.wait_for_function("!playing")
+    js("window.bad=true")
+    page.locator('.question .hear').tap()
+    page.wait_for_function("n=>lines.length===n",arg=said+1)
+    js("last.onend();warmVoice=null;tutor.on=false;practice={words:true,sums:true}")
+    # Fresh questions keep the game's own numbers, and a second look has to agree with every one.
+    js("""()=>{closeHelp();window.asks=[];tutor.used=0;tutor.on=true;stocked=0;stocking=false;fresh={sums:[],words:[],ideas:[]};practice={words:true,sums:true,ideas:true};skill.sums=4;skill.words=12;skill.recent=[]
+        askClaude=async(q,o)=>{asks.push([q,o]);let text
+          if(asks.length===1){const lines=[...q.matchAll(/^\\d+\\. (.*) \\(.*\\)$/gm)].map(m=>m[1]);window.sent=lines
+            text='Here: '+JSON.stringify({stories:lines.map((l,i)=>i===1?'A story with 999 dragons in it. How many?':'Under the sea! '+l),puzzles:[{ask:'I have hands but cannot clap. What am I?',answer:'clock',others:['shoe','cloud'],hint:'What tells you the time?'},{ask:'I have hands but cannot clap. What am I?',answer:'clock',others:['Clock','cloud'],hint:'Hm?'},{ask:'What <img src=x> could this be, do you think?',answer:'a rat',others:['a dog','a cow'],hint:'It squeaks.'}],ideas:['How could a snail win a race?','http://x.example/idea']})}
+          else text=JSON.stringify([...q.matchAll(/^\\d+\\. (.*)$/gm)].map(m=>m[1].includes('clap')?'Clock.':m[1].includes('img')?'unsure':m[1].includes(sent[2])?'12345':String(window.known[m[1]])))
+          return {text,truncated:false,modelTierApplied:'quick'}}
+        window.known={};const old=storyFrom;storyFrom=(q,t)=>{const x=old(q,t);if(x)known[x.ask]=x.answer;return x}
+        return restock()}""")
+    kept=js("fresh")
+    assert js("asks.length")==2 and len(kept['words'])==1 and len(kept['ideas'])==1,kept
+    assert len(kept['sums'])==js("sent.length")-2 and all(q['ask'].startswith('Under the sea!') for q in kept['sums']),kept
+    js("restock()")
+    assert js("asks.length")==2
+    assert js("asks[1][0].includes('Choices: ')&&!/answer \\d|= \\d/.test(asks[1][0])")
+    # They turn up at the right step, once each, and count like any other.
+    js("g=>{foes=1;start();thinking++;botTurn=()=>{};game.t=0;skill.sums=4;skill.words=12;board();challenge()}")
+    assert js("game.quiz.fresh&&game.quiz.ask.startsWith('Under the sea!')&&!fresh.sums.some(q=>q.ask===game.quiz.ask)")
+    choice(True).tap()
+    page.wait_for_function("phase==='prize'")
+    js("game.challenged=false;game.quiz=null;game.asked=1;board();challenge()")
+    assert page.locator('.dialog h2').inner_text()=='Challenge: Puzzle' and page.locator('.choice').count()==3
+    # Imagine has no wrong answer: three ideas, a paw for each, with time to think between them.
+    for own in [False,True]:
+        js("own=>{tutor.on=!own;game.challenged=false;game.quiz=null;game.asked=2;board();challenge()}",own)
+        assert page.locator('.dialog h2').inner_text()=='Challenge: Imagine' and not page.locator('.choice').count()
+        assert (js("game.quiz.ask")=='How could a snail win a race?')!=own
+        page.get_by_role('button',name='Spark').tap()
+        js("playing&&last.onend()")
+        for i in range(3):
+            assert page.locator('.ideaPaw:not(:disabled)').count()==1
+            page.locator('.ideaPaw:not(:disabled)').tap()
+            if i<2:
+                assert not page.locator('.ideaPaw:not(:disabled)').count()
+                page.wait_for_selector('.ideaPaw:not(:disabled)')
+        page.wait_for_function("phase==='prize'")
+    # Every built-in idea reads cleanly, and there are plenty.
+    assert js("(()=>{const seen=new Set();for(let i=0;i<2000;i++){skill.recent=[];const q=nextIdea();if(q.ask.length>125||/undefined|null/.test(q.ask))throw Error(q.ask);seen.add(q.ask)}return seen.size})()")>900
+    # Cat nap opens from home and from pause, and leaves the game where it was.
+    js(setup,{})
+    page.locator('.pause').tap()
+    page.get_by_role('button',name='Cat nap').tap()
+    assert page.locator('.nap').count()
+    page.get_by_role('button',name='I feel ready').tap()
+    assert js("phase==='board'&&!helper&&game.t===0")
+    js("menu()")
+    page.get_by_role('button',name='Cat nap').tap()
+    page.get_by_role('button',name='Close').tap()
+    js("tutor.on=false;askClaude=null;practice={words:true,sums:true}")
     problems=[]
     # Everything fits every screen, for both seats.
     for w,h in [(1180,820),(1024,768),(1366,1024),(1024,660),(820,1180)]:
         page.set_viewport_size({'width':w,'height':h})
         for f in [0,1,3]:
             for name,change in [('table',"board()"),('open hand',"openHand(kidSeat())"),
-             *[(kind+str(i),"practice.%s=false;skill.%s=%d;nextQuestion=(old=>k=>{let best;for(let i=0;i<12;i++){skill.recent=[];const q=old(k),z=q.ask.length+q.options.join('').length*2+(q.pic?q.pic.length*20:0);if(!best||z>best.z)best={...q,z}}return best})(keep[0]);challenge();task.quiz.help=2;render()"%('words' if kind=='sums' else 'sums',kind,i*2+1)) for kind,n in (('sums',15),('words',9)) for i in range(n-1)],
+             *[(kind+str(i),"practice.%s=false;skill.%s=%d;nextQuestion=(old=>k=>{let best;for(let i=0;i<12;i++){skill.recent=[];const q=old(k),z=q.ask.length+q.options.join('').length*2+(q.pic?q.pic.length*20:0);if(!best||z>best.z)best={...q,z}}return best})(keep[0]);challenge();task.quiz.help=2;render()"%('words' if kind=='sums' else 'sums',kind,i*2+1)) for kind,n in (('sums',22),('words',12)) for i in range(n-1)],
              *[('missed'+str(i),"practice.words=false;skill.sums=%d;challenge();answer([...app.querySelectorAll('.choice')].find(c=>c.dataset.value!==String(game.quiz.answer)))"%i) for i in (13,15,21,27)],
-             *[(kind+'Lesson'+str(i),"practice.%s=false;skill.%s=%d;skill.met=[];challenge()"%('words' if kind=='sums' else 'sums',kind,i*2)) for kind,r in (('sums',range(4,15)),('words',range(2,9))) for i in r],
+             *[(kind+'Lesson'+str(i),"practice.%s=false;skill.%s=%d;skill.met=[];challenge()"%('words' if kind=='sums' else 'sums',kind,i*2)) for kind,r in (('sums',range(4,22)),('words',range(2,12))) for i in r],
+             *[('tutor'+str(i),"practice.words=false;skill.sums=%d;challenge();askClaude=1;tutor.on=true;task.quiz.help=2;task.quiz.nudges=['w'.repeat(4).concat(' ').repeat(32).trim()];render();askClaude=null;tutor.on=false"%i) for i in (9,31,33,37,53)],
+             *[('why'+str(i),"practice.words=false;skill.sums=%d;challenge();answer([...app.querySelectorAll('.choice')].find(c=>c.dataset.value!==String(game.quiz.answer)));task.quiz.why='w'.repeat(4).concat(' ').repeat(32).trim();render()"%i) for i in (9,31,33,37,53)],
+             ('idea',"practice={ideas:true};nextIdea=(old=>()=>{let best;for(let i=0;i<40;i++){const q=old();if(!best||q.ask.length>best.ask.length)best=q}return best})(keep[1]);challenge();task.quiz.help=1;render()"),
+             ('nap',"nap()"),('nap at home',"menu();nap()"),
+             ('tutor settings',"menu();askClaude=1;settings();askClaude=null"),
              ('prizes',"prize();show=true;render()"),('settings',"menu();settings()"),('paused',"settings()")]:
-                bad=js("""([change,f])=>{closeHelp();const keep=[nextQuestion];skill={words:0,sums:0,run:{words:0,sums:0},played:{},met:[...sumTopics,...wordTopics].map(t=>t.name),recent:[]};practice={words:true,sums:true};foes=f;mode=3;start();thinking++;game.t=kidSeat();game.last='skip';board();eval(change);nextQuestion=keep[0]
+                bad=js("""([change,f])=>{closeHelp();const keep=[nextQuestion,nextIdea];skill={words:0,sums:0,run:{words:0,sums:0},played:{},met:[...sumTopics,...wordTopics].map(t=>t.name),recent:[]};practice={words:true,sums:true};foes=f;mode=3;start();thinking++;game.t=kidSeat();game.last='skip';board();eval(change);nextQuestion=keep[0];nextIdea=keep[1]
                     const hits=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1
                     const box=e=>e.getBoundingClientRect(),seen=[...(helper||app).querySelectorAll(helper?'button,select':'.tryIt,.dialog button,.dialog h2,.dialog .card,.question,.pips svg')].filter(e=>box(e).width&&!e.closest('[inert]'))
                     const off=seen.filter(e=>{const b=box(e);return b.left<-1||b.top<-1||b.right>innerWidth+1||b.bottom>innerHeight+1}).map(e=>e.className.baseVal??e.className)

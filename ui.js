@@ -60,8 +60,9 @@ function menu(){
  ${foes?`<div class="choices" role="radiogroup" aria-label="How clever are the cats?">${levels.map((n,i)=>`<button role="radio" aria-checked="${level===i}" aria-label="${n}. ${levelNotes[i]}" onclick="pickLevel(${i})"><span class="paws">${paw.repeat(i+1)}</span>${n}</button>`).join('')}</div>`:''}
  </div>
  <div class="row">${game?btn('Continue','resume()','go huge')+btn('New game','start()','plain huge'):btn('Play','start()','go huge')}</div>
- <footer>${scores()}<button class="plain" onclick="guide()">${icon('ask')}How to play</button></footer>
- <span id="offline">${offline}</span></div>`
+ <footer>${scores()}<button class="plain" onclick="guide()">${icon('ask')}How to play</button><button class="plain" onclick="nap()">${icon('moon')}Cat nap</button></footer>
+ <span id="offline">${offline}</span><i id="voiceSlot"></i></div>`
+ voiceSlot()
 }
 function cue(p){
  return '<div class="who" role="status">'+face(p)+'<span>'+names[p]+'</span></div>'

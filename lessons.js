@@ -7,11 +7,14 @@ const groups=(n,each)=>Array.from({length:n},()=>[[each]])
 const cats=['Toast','Mint','Cloud','Berry','Pickle','Olive','Biscuit','Pepper','Ziggy','Waffle']
 const things=['fish','toys','treats','shells','stickers','marbles','buttons','acorns','feathers','stars','berries','coins','socks','kites','balls']
 const some3=list=>shuffle([...list]).slice(0,3)
-// Three close choices, in order, with any likely slip offered first.
-function numbers(answer,...slips){
+// Three close choices, in order, with any likely slip offered first. The right one is
+// equally likely to be the smallest, middle or biggest, so there is no trick to guessing.
+const numbers=(answer,...slips)=>choices(answer,slips)
+function choices(answer,slips,least=1){
  const near=shuffle([1,-1,2,-2,...(answer>20?[10,-10]:[])].map(d=>answer+d))
- const wrong=[...new Set([...shuffle(slips),...near])].filter(n=>n>0&&n!==answer)
- return {answer,options:[answer,...wrong.slice(0,2)].sort((x,y)=>x-y)}
+ const wrong=[...new Set([...shuffle(slips),...near])].filter(n=>n>=least&&n!==answer)
+ const low=wrong.filter(n=>n<answer),high=wrong.filter(n=>n>answer),below=Math.min(low.length,between(0,2))
+ return {answer,options:[...low.slice(0,below),answer,...high.slice(0,2-below)].sort((x,y)=>x-y)}
 }
 const plus=(a,b,plain=true)=>{const [A,B]=some3(cats),t=pickOne(things);return {ask:pickOne([
   `${A} has ${a} ${t}. ${B} gives ${A} ${b} more. How many ${t} now?`,
@@ -115,6 +118,49 @@ const sumTopics=[
   make(s){
    const fish=between(2,s?7:5),toy=between(1,s?9:5),n=s?3:2,[x,y]=some3(['hat','toy','kite','cup','book','ball','drum','bell'])
    return {ask:`${s?'Three':'Two'} ${x}s cost ${n*fish} coins. One ${x} and one ${y} cost ${fish+toy} coins. How much is the ${y}?`,...numbers(toy,fish),hint:`First find the price of one ${x}. Then take it away from ${fish+toy}.`}
+  }},
+ // From here on the numbers keep growing once every topic is done: s goes 0, 1, 2, 3…
+ {name:'Covering a floor',
+  lesson:{text:'A mat is 3 tiles long and 2 tiles wide. That is 2 rows of 3, so 6 tiles cover it.',show:'3 × 2 = 6',said:'3 times 2 is 6.',pic:groups(2,3)},
+  make(s){
+   const a=between(3+s,6+2*s),b=between(2+(s>1?s:0),4+s),A=pickOne(cats),t=pickOne(['floor','rug','garden','path','patio'])
+   return {ask:`A ${t} is ${a} tiles long and ${b} tiles wide. How many tiles does ${A} need to cover it?`,show:`${a} × ${b} = ?`,said:`What is ${a} times ${b}?`,plain:!s,...numbers(a*b,2*(a+b),a+b),hint:`Think of ${b} rows with ${a} tiles in each row.`,pic:b<=5&&a<=8&&groups(b,a)}
+  }},
+ {name:'Leftovers',
+  lesson:{text:'Share 7 fish between 3 cats. Each cat gets 2, and that uses 6. So 1 fish is left over.',show:'7 − 6 = 1',said:'7 minus 6 is 1.',pic:[[[2]],[[2]],[[2]],[[1,'more']]]},
+  make(s){
+   const n=between(3,4+s),each=between(2,5+s),left=between(1,n-1),all=n*each+left,A=pickOne(cats),t=pickOne(things)
+   return {ask:pickOne([`${A} shares ${all} ${t} fairly between ${n} cats. How many ${t} are left over?`,`${A} packs ${all} ${t} in bags of ${n}. How many ${t} do not fill a bag?`]),...choices(left,[each],0),hint:`Count by ${n}. Stop just before you pass ${all}. How far is it from there?`}
+  }},
+ {name:'Parts of a group',
+  lesson:{text:'Here are 8 treats in 4 equal rows. One row is a quarter. Three rows are three quarters, so that is 6.',show:'Three quarters of 8 = 6',said:'Three quarters of 8 is 6.',pic:[[[2]],[[2]],[[2]],[[2,'less']]]},
+  make(s){
+   const [top,parts,word,one]=pickOne(s?[[3,4,'Three quarters','one quarter'],[2,3,'Two thirds','one third'],[2,5,'Two fifths','one fifth'],[3,5,'Three fifths','one fifth']]:[[3,4,'Three quarters','one quarter'],[2,3,'Two thirds','one third']]),part=between(2,4+2*s),all=parts*part,A=pickOne(cats),t=pickOne(things)
+   return {ask:pickOne([`${A} has ${all} ${t}. ${word} of them are green. How many are green?`,`${all} cats came to play. ${word} of them wore hats. How many wore hats?`,`A path is ${all} steps long. ${A} has walked ${word.toLowerCase()} of it. How many steps is that?`]),show:`${word} of ${all} = ?`,said:`What is ${word.toLowerCase()} of ${all}?`,plain:true,...numbers(top*part,part,all-top),hint:`Split ${all} into ${parts} equal parts to find ${one}. Then take ${top} of them.`,pic:part<=6&&Array.from({length:parts},(_,i)=>[[part,i<top?'':'less']])}
+  }},
+ {name:'Which part first?',
+  lesson:{text:'When a sum has a plus and a times, do the times part first. 3 times 4 is 12. Then add the 2.',show:'2 + 3 × 4 = 14',said:'2 plus 12 is 14.'},
+  make(s){
+   const a=between(2,6+3*s),b=between(2,4+s),c=between(2,5+s),less=s>0&&a>b*c
+   return {ask:pickOne(['Work this out. Which part comes first?','Take care with the order. What is the answer?',`${pickOne(cats)} wrote this sum. What is the answer?`]),show:`${a} ${less?'−':'+'} ${b} × ${c} = ?`,said:`${a} ${less?'minus':'plus'} ${b} times ${c}.`,plain:true,...numbers(less?a-b*c:a+b*c,(less?a-b:a+b)*c),hint:`Do ${b} times ${c} before anything else.`}
+  }},
+ {name:'Mystery numbers',
+  lesson:{text:'Double my number, then add 1, and you get 7. Go backwards. Take away 1 to get 6. Half of 6 is 3.',show:'3 × 2 + 1 = 7',said:'3 times 2, plus 1, is 7.'},
+  make(s){
+   const x=between(2,9+3*s),by=s?between(2,3+Math.min(6,s)):2,c=between(1,5+2*s),more=Math.random()<.6||x*by<=c,all=x*by+(more?c:-c)
+   return {ask:`I am a secret number. ${by===2?'Double me':`Times me by ${by}`}, then ${more?'add':'take away'} ${c}, and you get ${all}. What number am I?`,show:`? × ${by} ${more?'+':'−'} ${c} = ${all}`,said:'',plain:!s,...numbers(x,x*by),hint:`Go backwards from ${all}. First ${more?'take away':'add'} ${c}. Then share it into ${by} equal parts.`}
+  }},
+ {name:'Bigger times',
+  lesson:{text:'Split 12 into 10 and 2. Now 3 times 10 is 30, and 3 times 2 is 6. Put them together to get 36.',show:'3 × 12 = 36',said:'3 times 12 is 36.'},
+  make(s){
+   const a=between(2+Math.min(4,s),Math.max(5+Math.min(4,s*2),s+2)),b=between(11,s?15+4*s:14),tens=10*Math.floor(b/10),ones=b-tens,q=times(a,b)
+   return {...q,...numbers(a*b,a*tens,a*b+a,a*b-a),hint:ones?`Split ${b} into ${tens} and ${ones}. Do ${a} times each part, then add them.`:`Do ${a} times ${tens/10}. Then make it ten times bigger.`,pic:false}
+  }},
+ {name:'Hundreds',
+  lesson:{text:'Add big numbers one part at a time. 100 and 200 is 300. 30 and 40 is 70. Put them together.',show:'130 + 240 = 370',said:'130 plus 240 is 370.'},
+  make(s){
+   const by=s?1:10,a=by*between(110/by,(300+100*Math.min(6,s))/by),b=by*between(110/by,(200+60*Math.min(6,s))/by),down=s>0&&Math.random()<.5,q=down?minus(a+b,b):plus(a,b),answer=down?a:a+b
+   return {...q,...numbers(answer,answer+100,answer-100,answer+10,answer-10),hint:`Do the hundreds first, then the tens${s?', then the ones':''}.`,pic:false}
   }}
 ]
 
@@ -165,8 +211,25 @@ function gapQuestion(s){
  const own=pickOne(Object.keys(kindsOfWord)),[x,y]=some3(Object.keys(kindsOfWord).filter(k=>k!==own&&!(mixUps[own]||'').includes(k))),word=k=>pickOne(kindsOfWord[k][0].split(' ')),answer=word(own)
  return {ask:pickOne(kindsOfWord[own][1]).replace(/\bA\b/g,A),said:'Which word fits?',answer,options:shuffle([answer,word(x),word(y)]),hint:'Try each word in the gap. Which one makes sense?'}
 }
+const alike=['big large huge','small little tiny','happy glad cheerful','fast quick speedy','angry cross mad','scared afraid frightened','begin start','end finish stop','shout yell','smart clever bright','sick ill unwell','pretty lovely beautiful','tired sleepy weary','odd strange weird','rich wealthy','easy simple','hard difficult tricky','jump leap hop','look peek stare','silent quiet hushed','brave bold daring','gift present','rock stone','wet damp soggy','cold chilly icy'].map(w=>w.split(' '))
+function alikeQuestion(){
+ const [own,x,y]=some3(alike),[w,answer]=shuffle([...own])
+ return {ask:pickOne([`Which word means nearly the same as ${w}?`,`Find another word for ${w}.`,`Which word could you use instead of ${w}?`]),answer,options:shuffle([answer,pickOne(x),pickOne(y)]),hint:`Make up a sentence with ${w} in it. Which word could go in its place?`}
+}
+// Words built from smaller ones: [what it means, the word, two others from the same family].
+const builders=[['not happy','unhappy','happier','happily'],['not kind','unkind','kinder','kindness'],['not safe','unsafe','safer','safety'],['not lucky','unlucky','luckier','luckily'],['not fair','unfair','fairer','fairly'],['not tidy','untidy','tidier','tidied'],['read again','reread','reader','misread'],['build again','rebuild','builder','building'],['fill again','refill','filled','filler'],['play again','replay','player','playful'],['paint again','repaint','painter','painted'],['use again','reuse','useful','useless'],['full of care','careful','careless','caring'],['without any care','careless','careful','cared'],['full of hope','hopeful','hopeless','hoping'],['without any hope','hopeless','hopeful','hoped'],['full of color','colorful','colorless','coloring'],['without any color','colorless','colorful','colored'],['without any sleep','sleepless','sleepy','asleep'],['without any end','endless','ended','ending'],['without any fear','fearless','fearful','feared'],['someone who teaches','teacher','teaching','reteach'],['someone who bakes','baker','baking','baked'],['someone who sings','singer','singing','song'],['someone who climbs','climber','climbing','climbed'],['spelled the wrong way','misspelled','speller','respelled'],['put in the wrong place','misplaced','replaced','placing'],['more than all the others in speed','fastest','faster','fast'],['more than all the others in size','biggest','bigger','big']]
+function builderQuestion(){
+ const [means,answer,x,y]=pickOne(builders)
+ return {ask:pickOne([`Which word means ${means}?`,`Find the word for this: ${means}.`]),answer,options:shuffle([answer,x,y]),hint:'Look at the start and end of each word. What does each little part add?'}
+}
+// Nobody says the answer. Crossing out what can't be true leaves it.
+function detectiveQuestion(s){
+ const c=some3(cats),x=some3(items),says=s?`${c[0]} does not have the ${x[1]} or the ${x[2]}. ${c[1]} does not have the ${x[2]}.`:`${c[0]} has the ${x[0]}. ${c[1]} does not have the ${x[2]}.`
+ const things=Math.random()<.5,i=between(1,2)
+ return {ask:`${c[0]}, ${c[1]} and ${c[2]} share a ${shuffle([...x]).join(', a ').replace(/, a (\w+)$/,' and a $1')}. ${says} ${things?`What does ${c[i]} have?`:`Who has the ${x[i]}?`}`,answer:things?cap(x[i]):c[i],options:shuffle(things?x.map(cap):c),hint:'Cross out what each cat can’t have. What is left?'}
+}
 const spots=['under the bed','in a box','behind the door','on the shelf','in the bath','under a tree','in a drawer','behind the sofa','on the roof','inside a boot']
-const items=['kite','drum','ball','book','hat','bell','cup','map','torch','teddy','spoon','whistle']
+const items=['kite','drum','ball','book','hat','bell','cup','map','lamp','teddy','spoon','whistle']
 const colors=['red','blue','green','yellow','purple','pink','black']
 const deeds=['read a book','took a nap','ate lunch','rode a bike','fed the birds','washed a cup','drew a star','baked bread','called a friend','swept the floor']
 const cap=t=>t[0].toUpperCase()+t.slice(1)
@@ -236,17 +299,22 @@ const wordTopics=[
  {name:'Tiny stories',lesson:{text:'The answer is hiding in the story. Read the question, then read the story again to find it.'},
   make:storyQuestion},
  {name:'Story clues',lesson:{text:'Some stories don’t tell you the answer. They give you clues, and you work it out like a detective.'},
-  make:clueQuestion}
+  make:clueQuestion},
+ {name:'Same meaning',lesson:{text:'Two words can mean nearly the same thing. Big and large do. So do shout and yell.',show:'big, large',said:'Big, large.'},make:alikeQuestion},
+ {name:'Word builders',lesson:{text:'Little parts change a word. Un can mean not, so unhappy means not happy. Re can mean again, so refill means fill again.'},make:builderQuestion},
+ {name:'Detective',lesson:{text:'Each cat has one thing. Cross out what can’t be true. Whatever is left must be the answer!'},make:detectiveQuestion}
 ]
 const ladder={sums:sumTopics,words:wordTopics}
-const topStep=kind=>ladder[kind].length*2-1
-// The next question for where the child is now. At the very top it mixes the last six topics.
+// Past the last number topic there are ten more steps, where the numbers just keep growing.
+const growing={sums:10,words:0}
+const topStep=kind=>ladder[kind].length*2-1+growing[kind]
+// The next question for where the child is now. Beyond the ladder it mixes the hardest topics.
 function nextQuestion(kind){
- const step=skill[kind],list=ladder[kind],end=step>=topStep(kind)
+ const step=skill[kind],list=ladder[kind],last=list.length*2-1,end=step>last||step===topStep(kind)
  let q
  for(let i=0;i<20;i++){
-  const n=end?list.length-1-between(0,5):step>>1,topic=list[n]
-  q={kind,topic:topic.name,said:'',...topic.make(end?1:step&1)}
+  const topic=list[end?list.length-1-between(0,6):step>>1]
+  q={kind,topic:topic.name,said:'',...topic.make(end?1+Math.max(0,step-last):step&1)}
   if(!skill.recent.includes(q.ask+(q.show||q.answer)))break
  }
  skill.recent=[...skill.recent,q.ask+(q.show||q.answer)].slice(-120)
