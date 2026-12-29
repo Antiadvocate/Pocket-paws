@@ -6,6 +6,8 @@ The other player needs to look away during private peeks. The colour, small pict
 
 To play alone, pick **1 cat**, **2 cats** or **3 cats** on the first screen, then **Easy**, **Medium** or **Hard**. The child plays from the bottom of the screen with no time limits. The table is pink when it’s their turn to tap and blue while a cat is thinking. The level changes how well the cats plan, remember and use Nope. They never look at hidden cards.
 
+Playing alone also slips in some reading and numbers. Every other card drawn asks for its name or a small sum in place of the OK button, with no timer or score. Tap any word to hear it. Turn either kind off with **Word practice** and **Number practice** in Settings or Pause.
+
 See the [family table guide](Pocket-Paws-guide.pdf) for deck counts and rules.
 
 ## Run locally
@@ -24,6 +26,7 @@ The round in progress is saved after each play, so **Continue** brings it back i
 
 - Edit `cards.txt` and `play.js` for card data and rules.
 - Edit `bots.js` for how the cats think. The three numbers in each `chance(…)` are Easy, Medium and Hard.
+- Edit `learn.js` for the reading and number questions.
 - Edit `game.html`, `style.css` and `ui.js` for the screens and touch controls. Sizes use `--u`, one hundredth of the short side of a landscape iPad. Card colours are the `suits` list in `game.html`.
 - Edit `table.js` for the moving background and card motion. It respects Reduce Motion.
 - Edit `help.js` for the one-line card tips, picture demos, settings and speech. Sound effects live in `effects/` and play through `sound.js`.
@@ -41,6 +44,7 @@ With the local server running, install the Python Playwright package and make Ch
 python3 test.py
 python3 test_help.py
 python3 test_solo.py
+python3 test_learn.py
 ```
 
-The tests cover offline loading, both seats, game rules, touch controls, sound effects, private help and playing alone. The speech tests use a simulated local voice. Check the actual headphone output on the iPad.
+The tests cover offline loading, both seats, game rules, touch controls, sound effects, private help, playing alone, and reading and number practice. The speech tests use a simulated local voice. Check the actual headphone output on the iPad.

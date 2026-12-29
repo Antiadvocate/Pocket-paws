@@ -105,7 +105,10 @@ function botSpot(k){
 function news(p,k,target){
  const you=target===0,them=names[target],next=after(p)
  switch(k){
- case 'attack':case 'target':return target===p?'They take 2 turns.':you?'You take 2 turns!':them+' takes 2 turns.'
+ case 'attack':case 'target':{
+  const {sum,total}=turnSum(2)
+  return sum+(target===p?'They take ':you?'You take ':them+' takes ')+total+' turns'+(you?'!':'.')
+ }
  case 'favor':return you?'You pick a card to give away.':them+' has to give them a card.'
  case 'pair':return you?'They steal a surprise card from you!':'They steal a card from '+them+'.'
  case 'trio':return you?'They ask you for any card!':'They ask '+them+' for a card.'

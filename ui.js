@@ -111,7 +111,7 @@ function table(){
  const g=game
  if(g.solo)return `<div class="board solo ${phase==='wait'?'busy':''}">${rivalRow()}
  <div class="middle">${pauseButton()}
- <div class="piles">${deckButton(!g.t&&phase!=='wait')}${playedPile()}<p class="log" role="status">${g.log}</p></div>
+ <div class="piles">${deckButton(!g.t&&phase!=='wait')}${playedPile()}<p class="log" role="status">${g.log}${odds()}</p></div>
  </div>${zone(0)}</div>`
  return `<div class="board">${zone(1)}
  <div class="middle">${pauseButton()}
@@ -185,7 +185,7 @@ function hand(){
  return `<section class="tableHand${seat(viewer)} ${active||choice?'':'offturn'}" style="--n:${Math.max(2,count)}">
   ${g.solo?'<div class="farSeat upright">'+rivals(0).sort().map(q=>'<span data-key="p'+q+'">'+face(q)+'</span><b>'+g.hands[q].length+'</b>').join('')+'</div>':`<div class="farSeat"><span data-key="p${other}">${face(other)}</span><div class="backs">${Array.from({length:Math.min(8,g.hands[other].length)},()=>card(null)).join('')}</div><b>${g.hands[other].length}</b></div>`}
   <div class="playSurface" data-label="Drop to play">${deckButton(active&&!choice)}${playedPile(false)}</div>
-  <div class="tipRow">${choice?'<h2>'+task.heading+'</h2>':''}<aside class="tip">${k?'<div><b>'+title(k).replace(' (Curse)','')+'</b><p>'+(choice?task.hint:tip(k))+'</p></div>'+helpButtons(k):'<div><b>No cards</b><p>Draw one!</p></div>'}</aside></div>
+  <div class="tipRow">${choice?'<h2>'+task.heading+'</h2>':''}<aside class="tip">${k?'<div><b>'+namePlate(k)+'</b><p>'+wordy(choice?task.hint:tip(k))+'</p></div>'+helpButtons(k):'<div><b>No cards</b><p>Draw one!</p></div>'}</aside></div>
   <div class="spread">${faces}</div>
   <div class="bar">${btn('Hide',leave,'hide plain')}${buttons}${active&&!choice?btn('Draw','draw()','draw'):''}</div>
  </section>`
@@ -301,6 +301,7 @@ function revealDraw(p,k,next){
   task=null;show=false
   next()
  }}
+ current.lesson=lessonFor(k)
  render()
  if(danger()){fx('boom');shake()}
  const face=app.querySelector('.peekFace .card'),bar=app.querySelector('.drawView .timeLeft')
@@ -323,7 +324,8 @@ function revealDraw(p,k,next){
  }
  face.onpointercancel=face.onlostpointercapture=()=>{held=false}
  face.onclick=e=>{if(e.detail===0)tuck()}
- app.querySelector('.drawView .bar button').onclick=tuck
+ current.tuck=tuck
+ if(!current.lesson)app.querySelector('.drawView .bar button').onclick=tuck
  if(kid(p))return
  function tick(now){
   if(task!==current||returning)return
@@ -346,12 +348,12 @@ function danger(){
 // The table stays in view behind every prompt, but can't be tapped.
 const backdrop=()=>table().replace('class="board','inert class="board')
 function drawView(){
- const bang=danger()
- app.innerHTML=backdrop()+`<div class="screen drawView${seat(viewer)} ${bang?'bang':''}">
+ const bang=danger(),lesson=task.lesson
+ app.innerHTML=backdrop()+`<div class="screen drawView${seat(viewer)} ${bang?'bang':''} ${lesson?'asking '+(lesson.kind==='words'?'mystery':''):''}">
   <h2>${bang?'Boom!':'New card!'}</h2>
   <div class="peekFace">${card(task.k,'void 0')}</div>
-  <p>${!bang?tip(task.k):task.k==='impl'?'Nothing can stop it!':game.hands[viewer].includes('safe')?'Use your Defuse!':'Oh no! No Defuse!'}</p>
-  <div class="bar">${kid(viewer)?action('OK',()=>{},'go'):timed('OK',()=>{})}</div>
+  ${lesson?lessonView(lesson):`<p>${wordy(!bang?tip(task.k):task.k==='impl'?'Nothing can stop it!':game.hands[viewer].includes('safe')?'Use your Defuse!':'Oh no! No Defuse!')}</p>
+  <div class="bar">${kid(viewer)?action('OK',()=>{},'go'):timed('OK',()=>{})}</div>`}
  </div>`
  addCardHelp()
  const face=app.querySelector('.peekFace .card')
@@ -385,7 +387,7 @@ function prompt(){
  ${locked||['reply','check','target','blind','blindReply','peek'].includes(phase)?cue(task.who):''}
  <h2>${task.heading}</h2>
  <div class="body">${saved?card('safe'):locked?card(null):task.body()}</div>
- <p>${saved?game.solo?'Now hide the kitten!':'Now hide the kitten. No peeking!':locked?'Only you can look!':task.hint}</p>
+ <p>${saved?game.solo?'Now hide the kitten!':'Now hide the kitten. No peeking!':locked?'Only you can look!':wordy(task.hint)}</p>
  <div class="bar">${actions}</div></div></div>`
  if(!locked)addCardHelp()
  if(phase==='reply')showResponse()

@@ -73,8 +73,7 @@ families.forEach((_,i)=>{
  stories[k]=[[k+' 🔍','Find another cat like me.'],[k+' '+k,'Play two together.'],['them ➡️ me','Steal a surprise card.']]
 })
 function spoken(k){
- const name=title(k).replace(/ ×\d/,'').replace(' (Curse)','')
- return name+'. '+stories[k].map(s=>s[1].replaceAll('...','')).join(' ')
+ return plainName(k)+'. '+stories[k].map(s=>s[1].replaceAll('...','')).join(' ')
 }
 const symbols={
  quiet:'<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/>',
@@ -94,6 +93,8 @@ const symbols={
  jump:'<path d="m4 5 7 7-7 7M12 5l7 7-7 7" stroke-width="4"/>',
  swirl:'<path d="M4 8h12M12 4l4 4-4 4M20 16H8m4-4-4 4 4 4" stroke-width="3.200"/>',
  alert:'<path d="M12 4v9M12 19v.1" stroke-width="5"/>',
+ words:'<path d="M2 19 7 5l5 14M4 14h6M21 10v9M21 14.500a3.300 4 0 1 1-6.600 0 3.300 4 0 1 1 6.600 0" stroke-width="2.600"/>',
+ sums:'<path d="M12 4v16M4 12h16" stroke-width="4"/>',
  pause:'<path d="M8 5v14M16 5v14" stroke-width="4.5"/>',
  gear:'<circle cx="12" cy="12" r="4"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l2.800 2.800m8.400 8.400L19 19M19 5l-2.800 2.800M7.800 16.200 5 19" stroke-width="3"/>',
  ask:'<path d="M8 8a4.500 4.500 0 1 1 6 4.200q-2 .8-2 3" stroke-width="3.200"/><path d="M12 20v.1" stroke-width="4"/>',
@@ -120,8 +121,10 @@ function stopTalking(){
  clearTimeout(audioTimer)
  const old=playing
  playing=null
+ for(const w of document.querySelectorAll('.w.now'))w.classList.remove('now')
  if(old){
   synth.cancel()
+  if(!old.button)return
   old.button.classList.remove('talking')
   old.button.innerHTML=old.label
   old.button.setAttribute('aria-label',old.aria)
@@ -145,7 +148,7 @@ function panel(p,markup){
  document.body.append(helper)
  helper.showModal();helper.focus()
 }
-function say(text,chosen,button,done,failed){
+function say(text,chosen,button,done,failed,words=[]){
  silence()
  stopTalking()
  if(!chosen||!synth||!window.SpeechSynthesisUtterance)return failed()
@@ -160,6 +163,7 @@ function say(text,chosen,button,done,failed){
   if(ok)done?.()
   else failed()
  }
+ follow(u,words)
  u.onend=()=>end(true)
  u.onerror=()=>end(false)
  audioTimer=setTimeout(()=>end(false),30000)
@@ -175,6 +179,7 @@ function settings(){
  <div class="list">
  <button id="effects" role="switch" aria-checked="${soundOn}" onclick="toggleEffects(this)">${icon('hear')}<span>Sounds</span><i class="switch"></i></button>
  ${playingNow&&game.solo?'':`<button id="audioSetup" onclick="setupAudio()">${icon('phones')}<span>Headphones</span><em>${voice?'On':'Off'}</em>${icon('next')}</button>`}
+ ${playingNow&&!game.solo?'':['words','sums'].map(x=>`<button role="switch" aria-checked="${practice[x]}" onclick="togglePractice('${x}',this)">${icon(x)}<span>${x==='words'?'Word':'Number'} practice</span>${playingNow?'':'<em>When alone</em>'}<i class="switch"></i></button>`).join('')}
  ${playingNow?'':`<button onclick="closeHelp();guide()">${icon('ask')}<span>How to play</span>${icon('next')}</button>`}
  </div></div>`)
 }
@@ -225,7 +230,10 @@ function listen(k,button){
  // A tap during a shared round cannot enable speech or play audio through speakers.
  if(!chosen)return silent(alone()?'No voice on this iPad':'Turn on Headphones in Settings')
  const v=synth?.getVoices().find(x=>x.localService&&x.voiceURI===chosen.voiceURI&&x.lang===chosen.lang)
- say(spoken(k),v,button,null,()=>silent(alone()?'No voice played':'No voice played. Try the headphone test again.'))
+ // Read exactly the words on screen, so eyes and ears stay together.
+ const bubble=button.closest('.tip')
+ say(bubble&&phase==='hand'?plainName(k)+'. '+tip(k):spoken(k),v,button,null,()=>silent(alone()?'No voice played':'No voice played. Try the headphone test again.'),
+  (bubble||button.closest('.theater'))?.querySelectorAll('.w'))
 }
 function tile(token,p){
  if(token==='me'||token==='them'){
@@ -239,8 +247,8 @@ function tile(token,p){
 }
 function movie(k,p=phase==='menu'?0:viewer){
  const beats=k==='rev'&&alone()&&alive().length>2?[['me 🔄 them','Now the turns go the other way.'],...stories.rev.slice(1)]:stories[k]
- panel(p,`<div class="theater"><header>${card(k)}<h2>${title(k)}</h2>${closeButton()}</header>
- <div class="story">${beats.map(([tokens,line],i)=>'<div class="beat" style="--step:'+i+'"><div class="scene">'+tokens.split(' ').map(x=>tile(x,p)).join('')+'</div><p>'+line+'</p></div>').join('')}</div>
+ panel(p,`<div class="theater"><header>${card(k)}<h2>${namePlate(k)}</h2>${closeButton()}</header>
+ <div class="story">${beats.map(([tokens,line],i)=>'<div class="beat" style="--step:'+i+'"><div class="scene">'+tokens.split(' ').map(x=>tile(x,p)).join('')+'</div><p>'+wordy(line)+'</p></div>').join('')}</div>
  <footer><button class="plain round" aria-label="Replay" onclick="movie('${k}',${p})">${icon('repeat')}</button>
  ${p===1||alone()&&localEnglish()?soundButton(k):''}
  <button class="go big" onclick="closeHelp()">${icon('done')} Got it</button></footer></div>`)

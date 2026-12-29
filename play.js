@@ -198,7 +198,7 @@ function transfer(p,i,r=after(p),chosen=false){
  let k=takeCard(r,i)
  const pass=()=>checkProtection(r,()=>receive(p,k,board,'Card received'))
  if(bot(p)&&bot(r))game.log=names[p]+' took a card from '+names[r]
- if(bot(p)&&!r&&!chosen)return notice('notice',names[p]+' took a card!','This one is theirs now.',k,pass)
+ if(bot(p)&&!r&&!chosen)return notice('notice',names[p]+' took a card!',lostOne(),k,pass)
  pass()
 }
 function steal(p,kind,r=after(p)){
@@ -245,7 +245,8 @@ function bark(p){
 function attack(target,n){
  let g=game;g.left=n+(g.attacked?g.left:0);g.attacked=true;g.t=target;g.plays=0;board();turnCue(.12)
 }
-const lineup=order=>'<div class="lineup">'+order.map((x,i)=>'<div class="next"><em>'+(i+1)+'</em>'+card(x)+'</div>').join('')+'</div>'
+const lineup=order=>'<div class="lineup">'+order.map((x,i)=>'<div class="next"><em>'+(i+1)+'</em>'+card(x)+'</div>').join('')+'</div>'+tally(order)
+const tally=order=>kid(viewer)?'<p class="ahead">'+wordy(ahead(order))+'</p>':''
 function look(p,k){
  fx('peek',.1)
  let g=game,d=g.deck,order=d.slice(0,['five','alter5'].includes(k)?5:3)
@@ -261,7 +262,7 @@ function look(p,k){
  }
  let edit=!['see','five'].includes(k),tags=order.map((_,i)=>i)
  const front=i=>{for(const a of [order,tags])a.unshift(a.splice(i,1)[0]);render()}
- const display=()=>'<div class="lineup">'+order.map((x,i)=>'<div class="next" data-key="f'+tags[i]+'"><em>'+(i+1)+'</em>'+card(x,edit?bind(()=>front(i)):'')+'</div>').join('')+'</div>'
+ const display=()=>'<div class="lineup">'+order.map((x,i)=>'<div class="next" data-key="f'+tags[i]+'"><em>'+(i+1)+'</em>'+card(x,edit?bind(()=>front(i)):'')+'</div>').join('')+'</div>'+tally(order)
  ask('future',p,title(k),edit?'Tap a card to make it first.':'These cards come next.',display,
  [[k==='share'?'Now share':'Done',()=>{
   d.splice(0,order.length,...order)
