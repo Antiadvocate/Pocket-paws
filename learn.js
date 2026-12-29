@@ -87,7 +87,7 @@ function quizView(q){
  const sum=q.show&&(q.plain||help||q.done)?'<div class="sum">'+q.show.replace('?','<b>'+(q.done?q.answer:q.blank||'?')+'</b>')+'</div>':''
  const note=q.done==='over'?'<div class="nudge"><p>'+wordy('The answer is '+q.answer+'. Try a new one next turn!')+'</p></div>'+(q.why?'<div class="nudge why">'+readButton('why')+'<p>'+wordy(q.why)+'</p></div>':'')+(q.why&&q.pic?.length>3?'':pawRows(q.pic))
   :q.done?'<div class="nudge"><p>'+wordy('You got it!')+'</p></div>'
-  :help?'<div class="nudge">'+readButton('hint')+'<p>'+wordy(q.nudges?.at(-1)||q.hint)+'</p>'+(q.pic&&help<2?'<button class="plain hintButton" onclick="showHint()">'+icon('bulb')+'Show me</button>':moreButton(q))+'</div>'+(help>1?pawRows(q.pic):'')
+  :help?'<div class="nudge">'+readButton('hint')+'<p>'+wordy(q.nudges?.at(-1)||q.hint)+'</p>'+(hasPicture(q)&&help<2?'<button class="plain hintButton" onclick="showHint()">'+icon('bulb')+'Show me</button>':moreButton(q))+'</div>'+(help>1?helpPicture(q):'')
   :'<button class="plain hintButton" onclick="showHint()">'+icon('bulb')+'Hint</button>'
  return face+'<div class="question">'+readButton('question')+'<p>'+wordy(q.ask)+'</p></div>'+sum+note+
   '<div class="bar">'+q.options.map(o=>{
@@ -103,7 +103,7 @@ function readQuiz(part,button){
  const text=(part==='hint'?q.nudges?.at(-1)||q.hint:part==='nudge'?q.nudges.at(-1):part==='why'?q.why:(q.ask||q.text)+(q.said?' '+q.said:'')).replace('___','blank')
  say(text,canRead(),button,null,()=>{button.outerHTML='<span class="silentNote">No voice played</span>'},button.parentElement.querySelectorAll('.w'))
 }
-// Hints come one at a time: words first, then a picture to count. None gives the answer.
+// Hints come one at a time: words first, then a picture to think with. None gives the answer.
 function showHint(){
  const q=task.quiz
  q.hinted=true;q.help++;render()

@@ -32,6 +32,15 @@ with sync_playwright() as p:
           // Hints never say the answer outright.
           if(typeof l.answer==='number')need(!new RegExp('(is|makes) '+l.answer+'\\b').test(l.hint),l)
           else if(l.answer.length>1&&!['The same'].includes(l.answer))need(!new RegExp('\\b'+l.answer+'\\b','i').test(l.hint),l)
+          // Help pictures never show the answer, as a number or as things to count.
+          if(kind==='sums'&&!countable.includes(topic.name)){
+            const holder=document.createElement('div');holder.innerHTML=helpPicture(l)
+            const seen=[...holder.querySelectorAll('text')].map(t=>t.textContent),asked=(l.ask+' '+(l.show||'')).match(/\d+/g)||[]
+            need(!seen.includes(String(l.answer))||asked.includes(String(l.answer)),l)
+            for(const shape of ['circle[r="5"],circle[r="6"]','rect[stroke-width="2"]','.pips svg'])need(holder.querySelectorAll(shape).length!==l.answer||l.aid.type==='bags'&&l.aid.each===l.answer&&asked.includes(String(l.answer)),l)
+            need(l.aid||['Secret prices','Which part first?','Bigger times'].includes(topic.name),l)
+            if(l.aid?.type==='line'&&!l.aid.hops.includes('?')&&/^\d+ [+−]/.test(l.show))need(l.aid.from+l.aid.hops.reduce((a,b)=>a+b)===l.answer,l)
+          }
           // Work the sum out again from what is on screen.
           if(typeof l.answer==='number'&&l.show){
             const full=l.show.replace('?',l.answer)
@@ -86,7 +95,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Hint').tap()
     assert page.locator('.nudge p').inner_text().startswith('Start at') and not page.locator('.pips svg').count()
     page.get_by_role('button',name='Show me').tap()
-    assert page.locator('.pips svg').count() and not page.locator('.hintButton').count()
+    assert page.locator('.sketch').count() and not page.locator('.pips').count() and not page.locator('.hintButton').count()
     choice(True).tap()
     page.wait_for_function("phase==='prize'")
     assert page.locator('.lineup .card').count()==3
@@ -151,7 +160,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Not now').tap()
     button.tap()
     page.get_by_role('button',name='Let’s try it!').tap()
-    assert page.locator('.dialog h2').inner_text()=='Challenge: Sharing' and page.locator('.pips svg').count() and page.locator('.choice').count()==3
+    assert page.locator('.dialog h2').inner_text()=='Challenge: Sharing' and page.locator('.sketch').count() and page.locator('.choice').count()==3
     choice(True).tap()
     page.wait_for_function("phase==='prize'")
     assert js("skill.sums===19&&skill.met.includes('Sharing')&&document.querySelectorAll('.lineup .card').length===3")
@@ -242,7 +251,7 @@ with sync_playwright() as p:
     js("last.onerror()")
     assert page.locator('.silentNote').count()==1 and page.locator('.choice').count()==3
     # The tutor is a small extra: off at first, Haiku only, a few short calls and no more.
-    js("""()=>{window.asks=[];window.reply='Try counting on your fingers.';window.tier='quick';window.spoke=[];practice={words:false,sums:true}
+    js("""()=>{window.asks=[];window.nudge=(say,draw)=>JSON.stringify({say,draw});window.reply=nudge('Try counting on your fingers.',null);window.tier='quick';window.spoke=[];practice={words:false,sums:true}
         askClaude=async(q,o)=>{asks.push([q,o]);if(typeof reply==='object')throw reply;return {text:reply,truncated:false,modelTierApplied:tier}}
         skill.met=ladder.sums.map(t=>t.name);skill.sums=30;tutor.used=0;foes=1;stocked=1e15;menu()}""")
     ready="g=>{closeHelp();skill.sums=30;skill.last.sums=[];foes=1;start();thinking++;botTurn=()=>{};game.t=0;board();challenge()}"
@@ -262,11 +271,22 @@ with sync_playwright() as p:
     assert js("asks.every(a=>a[1].model==='claude-haiku-5-5'&&a[1].modelTier==='quick'&&a[1].effort==='low'&&a[0].length<1800)")
     assert js("asks.at(-1)[0].includes(task.quiz.ask)&&!/Child|You:/.test(asks.at(-1)[0])")
     # A nudge that gives the answer away, or has a wrong sum in it, is never shown.
-    js("reply='So it is '+task.quiz.answer+'!'")
+    js("reply=nudge('So it is '+task.quiz.answer+'!',null)")
     page.get_by_text('More help').tap()
     page.wait_for_function("task.quiz.quiet")
     assert page.locator('.nudge p').inner_text()=='Try counting on your fingers.' and not page.get_by_text('More help').count()
     assert js("tidy('You know 3 + 4 = 8.')===''&&tidy('3 + 4 = 7, then 7 + 1 = 8.')!==''&&!tidy('x'.repeat(200))&&givesAway('That makes seven.',7)&&givesAway('One in ten? 1 in 10!','1 in 10')&&!givesAway('Count to 17.',7)")
+    # The tutor can set up a drawing, but only one of ours, about this question, that keeps the secret.
+    assert js("""()=>{const q={kind:'sums',topic:'Times tables',ask:'8 cats have 7 fish each.',show:'8 × 7 = ?',answer:56},ok=d=>!!safeSketch(d,q),d={kind:'sums',topic:'Sharing',ask:'12 fish for 3 cats.',show:'12 ÷ 3 = ?',answer:4}
+        return [ok({type:'bags',n:4,each:7}),ok({type:'split',rows:7,cols:[5,3]}),ok({type:'line',from:0,hops:[7,7,7]}),safeSketch({type:'bowls',all:12,n:3},d)!==null,
+          !ok({type:'bags',n:8,each:9}),!ok({type:'split',rows:7,cols:[56,1]}),!ok({type:'line',from:0,hops:[56]}),!ok({type:'cake'}),!ok(null),!ok({type:'split',rows:'<b>',cols:[5,3]}),!ok({type:'bar',all:7,parts:2,take:1}),
+          !safeSketch({type:'bags',n:3,each:4},d),!safeSketch({type:'bags',n:2,each:4},d),!!safeSketch({type:'bowls',all:10,n:2},{kind:'sums',topic:'Secret prices',ask:'Two kites cost 10 coins. One kite and one book cost 9 coins.',answer:4})].every(Boolean)}""")
+    js(ready)
+    js("()=>{game.quiz={...game.quiz,topic:'Times tables',ask:'There are 8 cats. Each cat has 7 fish. How many fish?',show:'8 × 7 = ?',...choices(56,[49],1),hint:'Use one you know.',aid:{type:'split',rows:7,cols:[5,3]},help:2};challenge();reply=nudge('Start with 4 bags. Then double it.',{type:'bags',n:4,each:7})}")
+    assert page.locator('.sketch rect').count()==2
+    page.get_by_text('More help').tap()
+    page.wait_for_function("task.quiz.nudges?.length===1&&!task.quiz.asking")
+    assert page.locator('.sketch path').count()==4 and page.locator('.sketch').get_attribute('aria-label').startswith('4 bags')
     # A miss is explained in plain text, and the draw is still right there.
     js("reply='Count <b>slowly</b> next time.'")
     choice(False).tap()

@@ -70,8 +70,16 @@ Right answer: ${q.answer}
 How to work it out: ${q.hint}
 `
 const tutorStyle='Use easy words and one or two short sentences, 22 words at most. Talk to the child as "you". Do not use names for the child, emoji, quotation marks or markdown. Do not ask about the child or their life. Reply with only the words to show.'
+// The tutor picks and fills in a drawing, and pictures.js checks it before it is shown.
+const drawStyle=`Also set up one picture that makes the child think and cannot be counted to get the answer. The game draws it with the answer parts hidden behind question marks. Use only numbers from the question, or parts that add up to one of them. Never use the answer. Your words should fit the picture. Choose the most useful:
+{"type":"bags","n":4,"each":6} equal groups, one bag open; try fewer groups than asked, to build up from
+{"type":"split","rows":7,"cols":[5,3]} times, one side cut into easier parts that add up to a number in the question
+{"type":"line","from":46,"hops":[4,20]} jumps on a number line, negative to go back; or from 0 in equal jumps
+{"type":"bowls","all":24,"n":4} sharing into empty bowls
+{"type":"bar","all":20,"parts":5,"take":2} a whole cut into equal parts
+Reply with only JSON: {"say":"the words to show","draw":{...}}. Use "draw":null if none of them helps.`
 const nudgePrompt=q=>tutorFacts(q)+(q.nudges.length?'You already said: '+q.nudges.join(' / ')+'\n':'')+
- `The child has seen "How to work it out" and is still stuck. Give the next small step, different from what they have seen. The answer is a secret: never say it, spell it, count up to it or rule out choices. The word or number ${q.answer} must not appear. `+tutorStyle
+ `The child has seen "How to work it out" and is still stuck. Give the next small step, different from what they have seen. The answer is a secret: never say it, spell it, count up to it or rule out choices. The word or number ${q.answer} must not appear. `+(q.kind==='sums'?tutorStyle.replace('Reply with only the words to show.',drawStyle):tutorStyle)
 const missPrompt=(q,picked)=>tutorFacts(q)+
  `The child chose ${picked}. The right answer is now on screen. ${q.kind==='sums'?`If one clear slip leads to ${picked}, kindly name it. Then give`:'Do not guess why they chose it. Only give'} the quickest way to see that it is ${q.answer}. Be exact. Do not say wrong, no, or sorry. `+tutorStyle
 
@@ -80,11 +88,15 @@ async function moreHelp(){
  if(!q||q.done||q.asking||!tutorReady(q)||q.nudges?.length>=tutorNudges)return
  stopTalking()
  q.nudges||=[];q.hinted=true;q.asking=true;render()
- const text=tidy(await consult(nudgePrompt(q)))
+ const reply=await consult(nudgePrompt(q)),got=q.kind==='sums'?parsed(reply):null,text=tidy(got?got.say||'':q.kind==='sums'?'':reply)
  q.asking=false
  if(task!==current||q.done)return
  if(text&&!givesAway(text,q.answer)&&!q.nudges.includes(text)){
-  q.nudges.push(text);render()
+  q.nudges.push(text);const mine=safeSketch(got?.draw,q)
+  // Words written for a drawing that can't be used stand alone, not beside a different one.
+  q.bare=!!got?.draw&&!mine;if(mine)q.sketch=mine
+  if(mine)q.help=2
+  render()
   const button=app.querySelector('.nudge .hear')
   if(button)readQuiz('nudge',button)
  }else{q.quiet=true;render()}

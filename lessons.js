@@ -1,5 +1,7 @@
 // What the challenges teach, easiest first. Each topic has two steps, and a new idea
-// opens with a short worked example. Pictures are rows of paws: [[count,style],…].
+// opens with a short worked example. `pic` is rows of paws, [[count,style],…], for examples
+// and for seeing the answer afterwards. `aid` is the help picture from pictures.js, which
+// never shows enough to count the answer.
 const between=(a,b)=>a+Math.floor(Math.random()*(b-a+1))
 const pickOne=a=>a[randomIndex(a)]
 const groups=(n,each)=>Array.from({length:n},()=>[[each]])
@@ -25,7 +27,7 @@ const plus=(a,b,plain=true)=>{const [A,B]=some3(cats),t=pickOne(things);return {
   `${a} birds sat on a wall. Then ${b} more came. How many birds now?`,
   `${A} walked ${a} steps, then ${b} more. How many steps in all?`]),
  show:`${a} + ${b} = ?`,said:`What is ${a} plus ${b}?`,plain,...numbers(a+b),
- hint:b>10?`First add 10. That makes ${a+10}. Then add ${b-10} more.`:`Start at ${a}. Count up ${b}.`,pic:a+b<=20&&[[[a],[b,'more']]]}}
+ hint:b>10?`First add 10. That makes ${a+10}. Then add ${b-10} more.`:`Start at ${a}. Count up ${b}.`,aid:{type:'line',from:a,hops:jumps(a,b)},pic:a+b<=20&&[[[a],[b,'more']]]}}
 const minus=(a,b,plain=true)=>{const [A,B]=some3(cats),t=pickOne(things);return {ask:pickOne([
   `${A} had ${a} ${t} and gave ${b} to ${B}. How many are left?`,
   `${A} had ${a} ${t}. Then ${A} lost ${b}. How many are left?`,
@@ -35,7 +37,7 @@ const minus=(a,b,plain=true)=>{const [A,B]=some3(cats),t=pickOne(things);return 
   `A book has ${a} pages. ${A} has read ${b}. How many pages are left?`,
   `${a} cats were on the bus. Then ${b} got off. How many cats are left?`]),
  show:`${a} − ${b} = ?`,said:`What is ${a} minus ${b}?`,plain,...numbers(a-b),
- hint:b>10?`First take away 10. That makes ${a-10}. Then take away ${b-10} more.`:`Start at ${a}. Count back ${b}.`,pic:a<=20&&[[[a-b],[b,'less']]]}}
+ hint:b>10?`First take away 10. That makes ${a-10}. Then take away ${b-10} more.`:`Start at ${a}. Count back ${b}.`,aid:{type:'line',from:a,hops:jumps(a,-b)},pic:a<=20&&[[[a-b],[b,'less']]]}}
 const times=(a,b,plain=true)=>{const A=pickOne(cats),t=pickOne(things);return {ask:pickOne([
   `There are ${a} cats. Each cat has ${b} ${t}. How many ${t} in all?`,
   `${A} has ${a} bags. Each bag has ${b} ${t}. How many ${t} in all?`,
@@ -44,7 +46,7 @@ const times=(a,b,plain=true)=>{const A=pickOne(cats),t=pickOne(things);return {a
   `A shelf holds ${b} books. ${A} fills ${a} shelves. How many books?`,
   `${a} boats sail by. Each boat has ${b} cats on it. How many cats?`]),
  show:`${a} × ${b} = ?`,said:`What is ${a} times ${b}?`,plain,...numbers(a*b,a*b+b,a*b-b,a+b),
- hint:a>5?`5 times ${b} is ${5*b}. Then add ${a-5} more ${a===6?'group':'groups'} of ${b}.`:`Count by ${b}. Do it ${a} times.`,pic:a<=5&&b<=6&&groups(a,b)}}
+ hint:a>5?`5 times ${b} is ${5*b}. Then add ${a-5} more ${a===6?'group':'groups'} of ${b}.`:`Count by ${b}. Do it ${a} times.`,aid:a<=5&&b<=12?{type:'bags',n:a,each:b}:{type:'split',rows:b,cols:a>5?[5,a-5]:[1,a-1]},pic:a<=5&&b<=6&&groups(a,b)}}
 function matching(){
  const p=kidSeat(),r=rivals(p)[0],a=game.hands[p].length,b=game.hands[r].length
  return a>1&&b>1&&a+b<=20&&{...plus(a,b),ask:`You have ${a} cards. ${game.solo?names[r]:'The other player'} has ${b} cards. How many together?`}
@@ -58,15 +60,15 @@ const sumTopics=[
   lesson:{text:'Toast has 3 fish but wants 5. Count up from 3 to get to 5. That takes 2 more.',show:'3 + 2 = 5',said:'3 plus 2 is 5.',pic:[[[3],[2,'more']]]},
   make(s){
    const a=between(s?5:2,s?11:7),b=between(2,s?8:5),A=pickOne(cats),t=pickOne(things)
-   return s?{ask:pickOne([`${A} had some ${t} and gave away ${b}. Now ${A} has ${a}. How many ${t} were there at the start?`,`Some cats were on a bus. Then ${b} got off, and ${a} were left. How many cats were there at first?`,`${A} took ${b} ${t} out of a full box. Now ${a} are left in it. How many were in the full box?`]),show:`? − ${b} = ${a}`,said:`What number, minus ${b}, is ${a}?`,plain:true,...numbers(a+b,Math.abs(a-b)),hint:`Put the ${b} back. Start at ${a} and count up ${b}.`,pic:[[[a],[b,'more']]]}
-    :{ask:pickOne([`${A} has ${a} ${t} but wants ${a+b}. How many more does ${A} need?`,`${A} had ${a} ${t}. ${A} found some more and now has ${a+b}. How many did ${A} find?`,`A game needs ${a+b} cats. Only ${a} are here. How many more must come?`]),show:`${a} + ? = ${a+b}`,said:`${a} plus what number is ${a+b}?`,plain:true,...numbers(b,a+b),hint:`Start at ${a}. Count up until you get to ${a+b}.`,pic:[[[a],[b,'more']]]}
+   return s?{ask:pickOne([`${A} had some ${t} and gave away ${b}. Now ${A} has ${a}. How many ${t} were there at the start?`,`Some cats were on a bus. Then ${b} got off, and ${a} were left. How many cats were there at first?`,`${A} took ${b} ${t} out of a full box. Now ${a} are left in it. How many were in the full box?`]),show:`? − ${b} = ${a}`,said:`What number, minus ${b}, is ${a}?`,plain:true,...numbers(a+b,Math.abs(a-b)),hint:`Put the ${b} back. Start at ${a} and count up ${b}.`,aid:{type:'line',from:a,hops:jumps(a,b)},pic:[[[a],[b,'more']]]}
+    :{ask:pickOne([`${A} has ${a} ${t} but wants ${a+b}. How many more does ${A} need?`,`${A} had ${a} ${t}. ${A} found some more and now has ${a+b}. How many did ${A} find?`,`A game needs ${a+b} cats. Only ${a} are here. How many more must come?`]),show:`${a} + ? = ${a+b}`,said:`${a} plus what number is ${a+b}?`,plain:true,...numbers(b,a+b),hint:`Start at ${a}. Count up until you get to ${a+b}.`,aid:{type:'line',from:a,hops:['?'],marks:[a+b]},pic:[[[a],[b,'more']]]}
   }},
  {name:'Number patterns',
   lesson:{text:'These numbers go up by 2 every time. So the next one is 2 more than 6.',show:'2, 4, 6, 8',said:'2, 4, 6, 8.'},
   make(s){
    const by=pickOne(s?[3,4,6,10]:[2,5,10]),down=s>0&&Math.random()<.4,from=down?by*4+between(0,5):s?between(1,9):by*between(0,3),step=down?-by:by
    const row=[0,1,2,3].map(i=>from+i*step),answer=row.pop()
-   return {ask:pickOne(['What number comes next?','Find the jump. What comes next?',`${pickOne(cats)} is counting in jumps. What comes next?`]),show:row.join(', ')+', ?',said:row.join(', ')+', what?',plain:true,...numbers(answer,answer+step>=0?answer+step:answer+1),hint:`Look at ${row[0]} and ${row[1]}. How big is the jump? Do the same jump from ${row[2]}.`}
+   return {ask:pickOne(['What number comes next?','Find the jump. What comes next?',`${pickOne(cats)} is counting in jumps. What comes next?`]),show:row.join(', ')+', ?',said:row.join(', ')+', what?',plain:true,...numbers(answer,answer+step>=0?answer+step:answer+1),hint:`Look at ${row[0]} and ${row[1]}. How big is the jump? Do the same jump from ${row[2]}.`,aid:{type:'line',from:row[0],hops:['?','?','?'],marks:row.slice(1)}}
   }},
  {name:'Equal groups',
   lesson:{text:'Here are 3 cats with 2 toys each. That is 2 and 2 and 2, so 6 toys. We can write it a short way.',show:'3 × 2 = 6',said:'3 times 2 is 6.',pic:groups(3,2)},
@@ -75,7 +77,7 @@ const sumTopics=[
   lesson:{text:'Here are 6 fish for 3 cats. Each cat gets one, then each cat gets one more. So each cat gets 2.',show:'6 ÷ 3 = 2',said:'6 shared by 3 is 2.',pic:groups(3,2)},
   make(s){
    const n=between(2,s?5:3),each=between(2,s?6:5),all=n*each,A=pickOne(cats),t=pickOne(things)
-   return {ask:pickOne([`${A} has ${all} ${t} for ${n} cats. Each cat gets the same. How many does each cat get?`,`${A} puts ${all} ${t} into ${n} bags, the same in each. How many go in one bag?`,`${n} cats find ${all} ${t} and share them fairly. How many for each cat?`]),show:`${all} ÷ ${n} = ?`,said:`What is ${all} shared by ${n}?`,plain:true,...numbers(each,all-n),hint:'Each row is one share. Count one row.',pic:groups(n,each)}
+   return {ask:pickOne([`${A} has ${all} ${t} for ${n} cats. Each cat gets the same. How many does each cat get?`,`${A} puts ${all} ${t} into ${n} bags, the same in each. How many go in one bag?`,`${n} cats find ${all} ${t} and share them fairly. How many for each cat?`]),show:`${all} ÷ ${n} = ?`,said:`What is ${all} shared by ${n}?`,plain:true,...numbers(each,all-n),hint:`Think backwards. ${n} times what number makes ${all}?`,aid:{type:'bowls',all,n},pic:groups(n,each)}
   }},
  {name:'Big adding',
   lesson:{text:'Adding 20 is just two jumps of 10. Start at 34. Jump to 44, then jump to 54.',show:'34 + 20 = 54',said:'34 plus 20 is 54.'},
@@ -87,7 +89,7 @@ const sumTopics=[
   lesson:{text:'Half means one of 2 equal parts. Here are 6 treats in 2 equal rows. So half of 6 is 3.',show:'Half of 6 = 3',said:'Half of 6 is 3.',pic:[[[3]],[[3,'more']]]},
   make(s){
    const parts=s?4:2,part=between(2,s?5:9),all=parts*part,word=s?'a quarter':'half',A=pickOne(cats),t=pickOne(things)
-   return {ask:s?pickOne([`${A} has ${all} ${t}. A quarter of them are blue. How many are blue?`,`${A} gives away a quarter of ${all} ${t}. How many is that?`,`${all} cats came to a party. A quarter of them wore hats. How many wore hats?`]):pickOne([`${A} has ${all} ${t}. Half of them are red. How many are red?`,`${A} gives half of ${all} ${t} to a friend. How many is that?`,`A path is ${all} steps long. ${A} has walked half. How many steps is that?`]),show:`${s?'A quarter':'Half'} of ${all} = ?`,said:`What is ${word} of ${all}?`,plain:true,...numbers(part,s?2*part:all-2),hint:s?'A quarter means one of 4 equal parts. Count one row.':'Half means one of 2 equal parts. Count one row.',pic:Array.from({length:parts},(_,i)=>[[part,i?'':'more']])}
+   return {ask:s?pickOne([`${A} has ${all} ${t}. A quarter of them are blue. How many are blue?`,`${A} gives away a quarter of ${all} ${t}. How many is that?`,`${all} cats came to a party. A quarter of them wore hats. How many wore hats?`]):pickOne([`${A} has ${all} ${t}. Half of them are red. How many are red?`,`${A} gives half of ${all} ${t} to a friend. How many is that?`,`A path is ${all} steps long. ${A} has walked half. How many steps is that?`]),show:`${s?'A quarter':'Half'} of ${all} = ?`,said:`What is ${word} of ${all}?`,plain:true,...numbers(part,s?2*part:all-2),hint:s?`Cut ${all} in half. Then cut that in half again.`:`What number plus itself makes ${all}?`,aid:{type:'bar',all,parts,take:1},pic:Array.from({length:parts},(_,i)=>[[part,i?'':'more']])}
   }},
  {name:'Times tables',
   lesson:{text:'Use one you know to find one you don’t. 5 groups of 4 is 20. One more group of 4 makes 24.',show:'6 × 4 = 24',said:'6 times 4 is 24.'},
@@ -111,7 +113,7 @@ const sumTopics=[
   lesson:{text:'Some stories take two steps. 2 bags with 3 toys each is 6 toys. Then lose 1 toy, and 5 are left.',show:'2 × 3 − 1 = 5',said:'2 times 3, minus 1, is 5.',pic:groups(2,3)},
   make(s){
    const a=between(2,s?5:3),b=between(3,s?6:5),c=between(1,4),more=Math.random()<.5,A=pickOne(cats),t=pickOne(things),answer=a*b+(more?c:-c)
-   return {ask:`${A} has ${a} ${pickOne(['bags','boxes','jars'])} with ${b} ${t} in each. Then ${A} ${more?pickOne(['finds','buys','wins'])+' '+c+' more':pickOne(['loses','gives away','drops'])+' '+c}. How many ${t} now?`,show:`${a} × ${b} ${more?'+':'−'} ${c} = ?`,said:'',plain:!s,...numbers(answer,a*b,a+b+c),hint:`First find ${a} groups of ${b}. Then ${more?'add '+c+' more':'take away '+c}.`,pic:groups(a,b)}
+   return {ask:`${A} has ${a} ${pickOne(['bags','boxes','jars'])} with ${b} ${t} in each. Then ${A} ${more?pickOne(['finds','buys','wins'])+' '+c+' more':pickOne(['loses','gives away','drops'])+' '+c}. How many ${t} now?`,show:`${a} × ${b} ${more?'+':'−'} ${c} = ?`,said:'',plain:!s,...numbers(answer,a*b,a+b+c),hint:`First find ${a} groups of ${b}. Then ${more?'add '+c+' more':'take away '+c}.`,aid:{type:'bags',n:a,each:b,extra:(more?'+ ':'− ')+c},pic:groups(a,b)}
   }},
  {name:'Secret prices',
   lesson:{text:'Two fish cost 10 coins, so one fish is 5 coins. A fish and a toy cost 8 coins. So the toy must be 3 coins.',show:'5 + 3 = 8',said:'5 plus 3 is 8.'},
@@ -124,19 +126,19 @@ const sumTopics=[
   lesson:{text:'A mat is 3 tiles long and 2 tiles wide. That is 2 rows of 3, so 6 tiles cover it.',show:'3 × 2 = 6',said:'3 times 2 is 6.',pic:groups(2,3)},
   make(s){
    const a=between(3+s,6+2*s),b=between(2+(s>1?s:0),4+s),A=pickOne(cats),t=pickOne(['floor','rug','garden','path','patio'])
-   return {ask:`A ${t} is ${a} tiles long and ${b} tiles wide. How many tiles does ${A} need to cover it?`,show:`${a} × ${b} = ?`,said:`What is ${a} times ${b}?`,plain:!s,...numbers(a*b,2*(a+b),a+b),hint:`Think of ${b} rows with ${a} tiles in each row.`,pic:b<=5&&a<=8&&groups(b,a)}
+   return {ask:`A ${t} is ${a} tiles long and ${b} tiles wide. How many tiles does ${A} need to cover it?`,show:`${a} × ${b} = ?`,said:`What is ${a} times ${b}?`,plain:!s,...numbers(a*b,2*(a+b),a+b),hint:`Think of ${b} rows with ${a} tiles in each row.`,aid:a>10?{type:'split',rows:b,cols:[10,a-10]}:{type:'tiles',a,b},pic:b<=5&&a<=8&&groups(b,a)}
   }},
  {name:'Leftovers',
   lesson:{text:'Share 7 fish between 3 cats. Each cat gets 2, and that uses 6. So 1 fish is left over.',show:'7 − 6 = 1',said:'7 minus 6 is 1.',pic:[[[2]],[[2]],[[2]],[[1,'more']]]},
   make(s){
    const n=between(3,4+s),each=between(2,5+s),left=between(1,n-1),all=n*each+left,A=pickOne(cats),t=pickOne(things)
-   return {ask:pickOne([`${A} shares ${all} ${t} fairly between ${n} cats. How many ${t} are left over?`,`${A} packs ${all} ${t} in bags of ${n}. How many ${t} do not fill a bag?`]),...choices(left,[each],0),hint:`Count by ${n}. Stop just before you pass ${all}. How far is it from there?`}
+   return {ask:pickOne([`${A} shares ${all} ${t} fairly between ${n} cats. How many ${t} are left over?`,`${A} packs ${all} ${t} in bags of ${n}. How many ${t} do not fill a bag?`]),...choices(left,[each],0),hint:`Count by ${n}. Stop just before you pass ${all}. How far is it from there?`,aid:{type:'bowls',all,n,spare:true}}
   }},
  {name:'Parts of a group',
   lesson:{text:'Here are 8 treats in 4 equal rows. One row is a quarter. Three rows are three quarters, so that is 6.',show:'Three quarters of 8 = 6',said:'Three quarters of 8 is 6.',pic:[[[2]],[[2]],[[2]],[[2,'less']]]},
   make(s){
    const [top,parts,word,one]=pickOne(s?[[3,4,'Three quarters','one quarter'],[2,3,'Two thirds','one third'],[2,5,'Two fifths','one fifth'],[3,5,'Three fifths','one fifth']]:[[3,4,'Three quarters','one quarter'],[2,3,'Two thirds','one third']]),part=between(2,4+2*s),all=parts*part,A=pickOne(cats),t=pickOne(things)
-   return {ask:pickOne([`${A} has ${all} ${t}. ${word} of them are green. How many are green?`,`${all} cats came to play. ${word} of them wore hats. How many wore hats?`,`A path is ${all} steps long. ${A} has walked ${word.toLowerCase()} of it. How many steps is that?`]),show:`${word} of ${all} = ?`,said:`What is ${word.toLowerCase()} of ${all}?`,plain:true,...numbers(top*part,part,all-top),hint:`Split ${all} into ${parts} equal parts to find ${one}. Then take ${top} of them.`,pic:part<=6&&Array.from({length:parts},(_,i)=>[[part,i<top?'':'less']])}
+   return {ask:pickOne([`${A} has ${all} ${t}. ${word} of them are green. How many are green?`,`${all} cats came to play. ${word} of them wore hats. How many wore hats?`,`A path is ${all} steps long. ${A} has walked ${word.toLowerCase()} of it. How many steps is that?`]),show:`${word} of ${all} = ?`,said:`What is ${word.toLowerCase()} of ${all}?`,plain:true,...numbers(top*part,part,all-top),hint:`Split ${all} into ${parts} equal parts to find ${one}. Then take ${top} of them.`,aid:{type:'bar',all,parts,take:top},pic:part<=6&&Array.from({length:parts},(_,i)=>[[part,i<top?'':'less']])}
   }},
  {name:'Which part first?',
   lesson:{text:'When a sum has a plus and a times, do the times part first. 3 times 4 is 12. Then add the 2.',show:'2 + 3 × 4 = 14',said:'2 plus 12 is 14.'},
@@ -148,13 +150,13 @@ const sumTopics=[
   lesson:{text:'Double my number, then add 1, and you get 7. Go backwards. Take away 1 to get 6. Half of 6 is 3.',show:'3 × 2 + 1 = 7',said:'3 times 2, plus 1, is 7.'},
   make(s){
    const x=between(2,9+3*s),by=s?between(2,3+Math.min(6,s)):2,c=between(1,5+2*s),more=Math.random()<.6||x*by<=c,all=x*by+(more?c:-c)
-   return {ask:`I am a secret number. ${by===2?'Double me':`Times me by ${by}`}, then ${more?'add':'take away'} ${c}, and you get ${all}. What number am I?`,show:`? × ${by} ${more?'+':'−'} ${c} = ${all}`,said:'',plain:!s,...numbers(x,x*by),hint:`Go backwards from ${all}. First ${more?'take away':'add'} ${c}. Then share it into ${by} equal parts.`}
+   return {ask:`I am a secret number. ${by===2?'Double me':`Times me by ${by}`}, then ${more?'add':'take away'} ${c}, and you get ${all}. What number am I?`,show:`? × ${by} ${more?'+':'−'} ${c} = ${all}`,said:'',plain:!s,...numbers(x,x*by),hint:`Go backwards from ${all}. First ${more?'take away':'add'} ${c}. Then share it into ${by} equal parts.`,aid:{type:'steps',chain:['?','× '+by,(more?'+ ':'− ')+c,all]}}
   }},
  {name:'Bigger times',
   lesson:{text:'Split 12 into 10 and 2. Now 3 times 10 is 30, and 3 times 2 is 6. Put them together to get 36.',show:'3 × 12 = 36',said:'3 times 12 is 36.'},
   make(s){
    const a=between(2+Math.min(4,s),Math.max(5+Math.min(4,s*2),s+2)),b=between(11,s?15+4*s:14),tens=10*Math.floor(b/10),ones=b-tens,q=times(a,b)
-   return {...q,...numbers(a*b,a*tens,a*b+a,a*b-a),hint:ones?`Split ${b} into ${tens} and ${ones}. Do ${a} times each part, then add them.`:`Do ${a} times ${tens/10}. Then make it ten times bigger.`,pic:false}
+   return {...q,...numbers(a*b,a*tens,a*b+a,a*b-a),hint:ones?`Split ${b} into ${tens} and ${ones}. Do ${a} times each part, then add them.`:`Do ${a} times ${tens/10}. Then make it ten times bigger.`,aid:ones?{type:'split',rows:a,cols:[tens,ones]}:null,pic:false}
   }},
  {name:'Hundreds',
   lesson:{text:'Add big numbers one part at a time. 100 and 200 is 300. 30 and 40 is 70. Put them together.',show:'130 + 240 = 370',said:'130 plus 240 is 370.'},

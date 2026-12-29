@@ -262,6 +262,7 @@ h1 span:nth-child(2){color:#ffcf2e}
 .choice:disabled:not(.right){opacity:.3}
 .screen.challenge .mystery .card,.screen.challenge .body .card{--w:calc(var(--u)*25)}
 
+.sketch{height:min(calc(var(--u)*17),calc(88vw/var(--wide)));width:calc(min(var(--u)*17,88vw/var(--wide))*var(--wide));max-width:88vw;font-family:inherit;font-weight:700}
 /* Idea paws and the quiet place */
 .ideaPaws{display:flex;gap:calc(var(--u)*4)}
 .ideaPaw{width:max(76px,calc(var(--u)*16));aspect-ratio:1;border-radius:50%;padding:0;background:#33424d;color:#ffe28a;box-shadow:0 5px 0 #1c262e;display:grid;place-items:center}

@@ -26,6 +26,7 @@ The round in progress is saved after each play, so **Continue** brings it back i
 
 - Edit `cards.txt` and `play.js` for card data and rules.
 - Edit `bots.js` for how the cats think. The three numbers in each `chance(…)` are Easy, Medium and Hard.
+- Edit `pictures.js` for the help drawings, which must never show the answer.
 - Edit `ideas.js` for the open-ended Imagine challenges and the Cat nap breathing screen.
 - Edit `tutor.js` for the optional Claude tutor. It only appears when the page is a Claude artifact that declares the `sample` and `tts` capabilities, is off until switched on in Settings, and is pinned to Haiku with a daily limit.
 - Edit `lessons.js` for the topics, examples and questions, easiest first. Edit `learn.js` for how challenges run, climb and pay out.
