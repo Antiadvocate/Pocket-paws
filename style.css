@@ -255,9 +255,8 @@ h1 span:nth-child(2){color:#ffcf2e}
 .nudge{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1.6);color:#ffe9a8;font-size:max(18px,calc(var(--u)*3.6));text-shadow:0 2px 3px #0008}
 .nudge p{font-size:inherit}
 .hintButton{min-height:max(46px,calc(var(--u)*7));font-size:max(18px,calc(var(--u)*3.2));color:#ffe9a8}
-.pips{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*1) calc(var(--u)*2.4);color:#ffe28a}.pips span{display:flex;gap:calc(var(--u)*.7)}
-.pips.rows{flex-direction:column;align-items:center}
-.pips svg{width:calc(var(--u)*3.6)}.pips .more{color:#8fdcff}.pips .less{opacity:.3}
+.pips{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1);color:#ffe28a}.pips>div{display:flex;gap:calc(var(--u)*2.4)}.pips span{display:flex;gap:calc(var(--u)*.7)}
+.pips svg{width:calc(var(--u)*3.6)}.pips .more{color:#8fdcff}.pips .less{opacity:.3}.pips .bad{color:#ff8a70}
 .bar .choice{min-width:calc(var(--u)*20);font-size:max(22px,calc(var(--u)*4.4));min-height:max(56px,calc(var(--u)*10))}
 .choice.words{font-size:max(20px,calc(var(--u)*3.5));padding-inline:calc(var(--u)*2.6)}
 .choice:disabled:not(.right){opacity:.3}
@@ -274,10 +273,11 @@ h1 span:nth-child(2){color:#ffcf2e}
 .sheet .stack{display:grid;gap:calc(var(--u)*2.4)}
 .sheet .stack .row>*{flex:1;padding:0 .5em}
 .list{border-radius:max(16px,calc(var(--u)*2.4));background:var(--panel2);overflow:hidden}
-.list button{display:flex;align-items:center;gap:14px;width:100%;min-height:max(56px,calc(var(--u)*8.4));padding:0 max(16px,calc(var(--u)*2.4));font-size:max(18px,calc(var(--u)*3));text-align:left}
-.list button+button{border-top:2px solid var(--panel)}
+.list :is(button,label){display:flex;align-items:center;gap:14px;width:100%;min-height:max(56px,calc(var(--u)*8.4));padding:0 max(16px,calc(var(--u)*2.4));font-size:max(18px,calc(var(--u)*3));text-align:left}
+.list :is(button,label)+:is(button,label){border-top:2px solid var(--panel)}
 .list button:active{background:#ffffff14}
 .list span{flex:1}.list em{opacity:.65}
+.list select{max-width:52%;min-height:44px;padding:0 10px;border:0;border-radius:12px;background:var(--paper);color:var(--ink);font:700 max(16px,calc(var(--u)*2.5)) Andika,ui-rounded,sans-serif}
 .list .glyph:first-child{color:#ffcf2e}
 .list .glyph:last-child{opacity:.5}
 .switch{position:relative;width:56px;height:34px;border-radius:99px;background:#1b2329}
@@ -383,7 +383,7 @@ tfoot{font-weight:800;background:#ffe08a}
  .active .handFan>em{animation:beckon 2.6s ease-in-out infinite}
  .active .avatar{animation:glow 1.8s ease-in-out infinite}
  .piles .tryIt{animation:beckon 2.6s ease-in-out 2}
- .opening .slot{animation:rise .42s cubic-bezier(.25,1.4,.45,1) backwards;animation-delay:calc(var(--i)*28ms)}
+ .opening .slot{animation:rise .42s cubic-bezier(.25,1.4,.45,1) backwards;animation-delay:min(calc(var(--i)*28ms),340ms)}
  .opening .bar,.opening .tip{animation:rise .3s .12s ease-out backwards}
  .tip{animation:popIn .18s ease-out}
  .banner{animation:sweepFade 1.25s ease-in-out both}

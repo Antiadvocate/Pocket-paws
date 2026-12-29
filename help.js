@@ -182,6 +182,7 @@ function settings(){
  <button id="effects" role="switch" aria-checked="${soundOn}" onclick="toggleEffects(this)">${icon('hear')}<span>Sounds</span><i class="switch"></i></button>
  ${playingNow&&game.solo?'':`<button id="audioSetup" onclick="setupAudio()">${icon('phones')}<span>Headphones</span><em>${voice?'On':'Off'}</em>${icon('next')}</button>`}
  ${['words','sums'].map(x=>`<button role="switch" aria-checked="${practice[x]}" onclick="togglePractice('${x}',this)">${icon(x)}<span>${x==='words'?'Word':'Number'} challenges</span><i class="switch"></i></button>`).join('')}
+ ${playingNow?'':levelPicker('sums')+levelPicker('words')}
  ${playingNow?'':`<button onclick="closeHelp();guide()">${icon('ask')}<span>How to play</span>${icon('next')}</button>`}
  </div></div>`)
 }

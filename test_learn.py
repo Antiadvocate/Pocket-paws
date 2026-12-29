@@ -11,42 +11,58 @@ with sync_playwright() as p:
     page.goto('http://127.0.0.1:3000/')
     js=page.evaluate
     # Every generated question has one right answer among three different choices.
-    print(js("""()=>{
+    print(js(r"""()=>{
+      const variety={}
       const need=(x,l)=>{if(!x)throw Error(JSON.stringify(l))}
-      let sums=0,names=0
-      for(foes of [0,1,2,3])for(let i=0;i<300;i++){
-        mode=i%4;start();thinking++
-        game.hands=game.hands.map(()=>Array(Math.floor(Math.random()*24)).fill('c0'))
-        for(const level of [0,1,2,3]){
-          skill.sums=level;const l=sumQuestion(),[a,op,b]=l.sum.split(' ');sums++
-          need((op==='+'?+a+ +b:op==='−'?a-b:a*b)===l.answer&&l.answer>=0,l)
-          need(l.options.length===3&&new Set(l.options).size===3&&l.options.includes(l.answer)&&l.options.every(n=>n>=0),l)
-          need(!/undefined|NaN/.test(l.ask+l.hint+l.said)&&l.hint&&l.ask.includes(a)&&l.ask.includes(b),l)
-          if(level===0)need(l.answer<=11&&a<=10,l)
-          if(l.paws){const d=document.createElement('div');d.innerHTML=pawCount(l);need(d.querySelectorAll('svg').length===(op==='−'?+a:l.answer),l)}
-        }
-      }
-      for(let i=0;i<2400;i++){
-        skill.words=i%3;const l=wordQuestion();names++
-        need(l.options.length===3&&new Set(l.options).size===3&&l.options.includes(l.answer),l)
-        const start=l.hint.slice(15,-1);need(l.options.filter(o=>o.startsWith(start)).length===1,l)
-        if(!skill.words)need(l.options.every(o=>o===l.answer||o[0]!==l.answer[0]),l)
-        // A clue fits just one of the choices.
-        if(skill.words===2){const clue=l.ask.slice(22);need(!l.card&&l.options.every(o=>ids.some(k=>plainName(k)===o&&tip(k)===clue)===(o===l.answer)),l)}
-      }
+      const count=t=>t.trim().split(/\s+/).length
+      const lit=(html,text)=>{const d=document.createElement('div');d.innerHTML=html;return d.querySelectorAll('.w').length===count(text)}
+      let sums=0,words=0
+      for(const kind of ['sums','words'])ladder[kind].forEach((topic,n)=>{
+        need(n<2||topic.name.startsWith('Bigger')||topic.lesson,topic.name)
+        if(topic.lesson)need(lit(wordy(topic.lesson.text),topic.lesson.text)&&topic.lesson.text.length<130,topic.name)
+        for(foes of [0,2]){start();thinking++
+        for(let i=0;i<240;i++){
+          skill[kind]=n*2+i%2;if(i%40===0)skill.recent=[]
+          const l=skill[kind]===topStep(kind)?{kind,said:'',...topic.make(1)}:nextQuestion(kind);kind==='sums'?sums++:words++
+          (variety[topic.name+i%2]||=new Set).add(l.ask+(l.show||l.answer)+l.options)
+          need(l.options.length===3&&new Set(l.options).size===3&&l.options.filter(o=>o===l.answer).length===1,l)
+          need(!/undefined|NaN|null|false/.test(l.ask+l.hint+l.said+(l.show||''))&&l.hint&&l.ask.length<135,l)
+          need(!l.show||l.show.split('?').length===2,l)
+          need(kind!=='sums'||l.options.every(o=>typeof o!=='number'||o>0&&Number.isInteger(o)),l)
+          // Hints never say the answer outright.
+          if(typeof l.answer==='number')need(!new RegExp('(is|makes) '+l.answer+'\\b').test(l.hint),l)
+          else if(l.answer.length>1&&!['The same'].includes(l.answer))need(!new RegExp('\\b'+l.answer+'\\b','i').test(l.hint),l)
+          // Work the sum out again from what is on screen.
+          if(typeof l.answer==='number'&&l.show){
+            const full=l.show.replace('?',l.answer)
+            if(full.includes('of')){const [p,all]=[full.startsWith('Half')?2:4,+full.match(/of (\d+)/)[1]];need(all/p===l.answer,l)}
+            else if(full.includes('=')){const [x,y]=full.split('=').map(e=>eval(e.replace(/−/g,'-').replace(/×/g,'*').replace(/÷/g,'/')));need(x===y,l)}
+            else{const v=full.split(', ').map(Number);need(v.length===4&&v.every((x,i)=>!i||x-v[i-1]===v[1]-v[0]),l)}
+          }
+          if(topic.name==='Secret prices'){const [m,one]=[l.ask.match(/cost (\d+)/)[1],l.ask.match(/One .* cost (\d+)/)[1]];need(one-m/(l.ask.startsWith('Three')?3:2)===l.answer,l)}
+          if(topic.name==='Chance'){const m=[...l.ask.matchAll(/has (\d+) cards,? and (\d+)/g)].map(x=>x[2]/x[1]);
+            need(m.length===1?l.answer.split(' in ').reduce((a,b)=>a/b)===m[0]:l.answer===(Math.abs(m[0]-m[1])<1e-9?'The same':m[0]<m[1]?'Pile A':'Pile B'),l)
+            if(l.pic)need(l.pic.flat().filter(x=>x[1]==='bad').reduce((a,x)=>a+x[0],0)===[...l.ask.matchAll(/cards,? and (\d+)/g)].reduce((a,x)=>a+ +x[1],0),l)}
+          if(topic.name==='Clues'){const clue=l.ask.slice(22);need(l.options.every(o=>ids.some(k=>plainName(k)===o&&tip(k)===clue)===(o===l.answer)),l)}
+          if(topic.name==='Missing letters')need(l.card&&l.show.replace('?',l.answer)===plainName(l.card),l)
+          if(topic.name==='Card names')need(l.options.every(o=>o===l.answer||o[0]!==l.answer[0]),l)
+        }}
+      })
+      // Few repeats among 240 of each step, so answers can't be learned by heart.
+      for(const [name,seen] of Object.entries(variety))need(seen.size>(/Look|Chance1|patterns0/.test(name)?25:120),[name,seen.size])
       for(const m of [0,1,2,3]){mode=m;foes=1;start();const deck=new Set([...game.deck,...game.hands.flat(),'safe'])
-        for(let i=0;i<300;i++){const w=prizes(3);need(new Set(w).size===3&&w.every(k=>deck.has(k)),[m,w,[...deck]])}}
+        for(let i=0;i<300;i++){const w=prizes();need(new Set(w).size===3&&w.every(k=>deck.has(k)),[m,w,[...deck]])}}
       for(const k of ids){
         // The lit word is counted from the spoken text, so the two must line up.
-        const count=t=>t.trim().split(/\\s+/).length,holder=document.createElement('div')
+        const holder=document.createElement('div')
         holder.innerHTML=namePlate(k)+stories[k].map(s=>wordy(s[1])).join('')
         need(holder.querySelectorAll('.w').length===count(spoken(k)),k)
       }
-      skill={words:0,sums:0,run:{words:0,sums:0}}
-      return sums+' sums and '+names+' word questions checked'
+      skill={words:0,sums:0,run:{words:0,sums:0},played:{},met:[...sumTopics,...wordTopics].map(t=>t.name),recent:[]}
+      return sums+' sums and '+words+' word questions checked'
     }""".replace('\\\\','\\')))
     setup="g=>{closeHelp();foes=1;level=0;mode=3;start();thinking++;botTurn=()=>{};Object.assign(game,{hands:[['c0','c1'],['c2']],deck:['skip','c3','c4','boom','impl']},g);board()}"
-    choice=lambda right:page.locator('.choice:not(:disabled)[data-value="%s"]'%js("right=>game.quiz.options.find(o=>(o===game.quiz.answer)===right&&!game.quiz.missed.includes(o))",right))
+    choice=lambda right:page.locator('.choice:not(:disabled)[data-value="%s"]'%js("right=>game.quiz.options.find(o=>(o===game.quiz.answer)===right)",right))
     button=page.locator('.board:not([inert]) .tryIt, .playSurface .tryIt')
     # It is optional: drawing works as always and never asks anything.
     js(setup,{})
@@ -62,41 +78,83 @@ with sync_playwright() as p:
     button.tap()
     assert js("game.quiz.ask")==first
     page.get_by_role('button',name='Hint').tap()
-    assert page.locator('.nudge p').inner_text().startswith('Start at') and page.locator('.pips svg').count()
+    assert page.locator('.nudge p').inner_text().startswith('Start at') and not page.locator('.pips svg').count()
+    page.get_by_role('button',name='Show me').tap()
+    assert page.locator('.pips svg').count() and not page.locator('.hintButton').count()
     choice(True).tap()
     page.wait_for_function("phase==='prize'")
     assert page.locator('.lineup .card').count()==3
     won=page.locator('.lineup .card').nth(1).get_attribute('data-face')
     page.locator('.lineup .card').nth(1).tap()
     assert js("k=>phase==='hand'&&game.t===0&&game.hands[0].length===3&&game.hands[0][focusIndex]===k",won)
-    assert not button.count() and js("skill.run.sums===1&&JSON.parse(localStorage.pawsSkill).run.sums===1")
+    assert not button.count() and js("skill.sums===0&&JSON.parse(localStorage.pawsLevels).played.sums")
     # One go a turn, then a new one next turn, of the other kind.
     js("board()")
     assert not button.count()
     js("finish();game.t=0;board()")
     button.tap()
     assert js("game.quiz.kind==='words'") and page.locator('.mystery').count()==1
-    # One miss fades, hints and still wins a card.
+    # There is one answer only. A wrong one shows what was right and leaves just the draw.
     choice(False).tap()
-    assert page.locator('.choice:disabled').count()==1 and page.locator('.nudge p').inner_text().startswith('It starts with')
-    choice(True).tap()
-    page.wait_for_function("phase==='prize'")
-    page.get_by_role('button',name='Keep it').tap()
-    assert js("game.hands[0].length===4&&skill.run.words===-1")
-    # Two misses show the answer and cost nothing.
-    js(setup,{})
-    button.tap()
-    choice(False).tap();choice(False).tap()
-    assert page.locator('.choice.right').inner_text()==js("document.querySelector('.sum b').textContent")
+    assert page.locator('.choice:not(:disabled)').count()==0,page.locator('#app').inner_text()
+    assert page.locator('.nudge').inner_text().startswith('The answer is'),page.locator('.nudge').inner_text()
+    assert page.locator('.choice.right').count()==1 and page.locator('.dialog>.bar button').all_inner_texts()==['Draw']
+    before=js("game.hands[0].length")
+    page.locator('.choice.right').tap(force=True)
+    assert js("phase==='challenge'")
+    page.get_by_role('button',name='Draw',exact=True).tap()
+    assert js("phase==='drawPeek'&&game.t===0&&!game.quiz")
     page.get_by_role('button',name='OK').tap()
-    assert js("phase==='board'&&game.t===0&&game.left===1&&game.hands[0].length===2") and not button.count()
+    page.wait_for_function("game.t===1")
+    assert js("game.hands[0].length")==before+1
+    js(setup,{'deck':['boom','c3','impl']})
+    button.tap()
+    choice(False).tap()
+    page.get_by_role('button',name='Draw',exact=True).tap()
+    assert page.locator('.bang').count()
     # It is also there with the cards open.
     js(setup,{})
     js("openHand(0)")
     button.tap()
     assert js("phase==='challenge'")
-    # Three first-try answers make it harder, two misses easier, and it stays in range.
-    assert js("(()=>{skill={words:0,sums:0,run:{words:0,sums:0}};grade('sums',true);grade('sums',true);grade('sums',true);const up=skill.sums;grade('sums',false);grade('sums',false);const down=skill.sums;for(let i=0;i<20;i++)grade('words',true);return up===1&&down===0&&skill.words===2})()")
+    # A right answer climbs a step and three in a row jump to the next idea. Help or one
+    # miss stays, two in a row go back, and it all stays on the ladder.
+    climb="(kind,hows)=>{skill[kind]=4;skill.run[kind]=0;return hows.map(h=>{grade(kind,h);return skill[kind]}).join()}"
+    assert js("("+climb+")('sums',['first','first','first','first','helped','missed','missed','missed','first'])")=='5,6,8,9,9,9,8,8,9'
+    assert js("(()=>{for(let i=0;i<60;i++)grade('sums','first');const top=skill.sums;for(let i=0;i<60;i++)grade('sums','missed');return top===topStep('sums')&&skill.sums===0})()")
+    # A new game warms up one step lower, but only after some were answered.
+    assert js("(()=>{skill.sums=9;skill.played={};start();const same=skill.sums;grade('sums','helped');start();const down=skill.sums;start();return [same,down,skill.sums].join()})()")=='9,8,8'
+    # A new idea opens with an example, then a question with its help already showing.
+    js(setup,{})
+    js("skill.sums=14;skill.met=[]")
+    button.tap()
+    assert page.locator('.dialog h2').inner_text()=='New idea: Sharing' and not page.locator('.choice').count() and page.locator('.pips svg').count()==6
+    page.get_by_role('button',name='Not now').tap()
+    button.tap()
+    page.get_by_role('button',name='Let’s try it!').tap()
+    assert page.locator('.dialog h2').inner_text()=='Challenge: Sharing' and page.locator('.pips svg').count() and page.locator('.choice').count()==3
+    choice(True).tap()
+    page.wait_for_function("phase==='prize'")
+    assert js("skill.sums===15&&skill.met.includes('Sharing')&&document.querySelectorAll('.lineup .card').length===3")
+    js("finish();game.t=0;game.asked=0;board()")
+    button.tap()
+    assert page.locator('.dialog h2').inner_text()=='Challenge: Sharing' and not page.locator('.pips').count()
+    # A grown-up can set the level, and the next game starts exactly there.
+    js("menu()")
+    page.locator('#gear').tap()
+    page.get_by_label('Number level').select_option('10')
+    page.get_by_label('Word level').select_option('2')
+    page.reload()
+    js("botTurn=()=>{}")
+    assert js("(()=>{foes=1;start();return skill.sums===20&&skill.words===4})()")
+    # The older, shorter scale and its half-asked question carry over.
+    js("localStorage.removeItem('pawsLevels');localStorage.pawsSkill=JSON.stringify({words:1,sums:2,run:{words:0,sums:0}})")
+    page.reload()
+    js("botTurn=()=>{}")
+    assert js("skill.sums===8&&skill.words===2")
+    js(setup,{'quiz':{'kind':'sums','ask':'Old','options':[1,2,3],'answer':1,'missed':[]}})
+    js("skill.sums=0;challenge()")
+    assert js("game.quiz.topic==='Adding'")
     # Either kind can be switched off, and both together hide the button.
     js("menu()")
     page.locator('#gear').tap()
@@ -154,7 +212,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Hint').tap()
     assert js("lines.at(-1)===game.quiz.hint")
     # It still reads after the answer is in, right or wrong.
-    for finish in ["game.quiz.options.filter(o=>o!==game.quiz.answer).slice(0,2)","[game.quiz.answer]"]:
+    for finish in ["[game.quiz.options.find(o=>o!==game.quiz.answer)]","[game.quiz.answer]"]:
         js("practice.words=false;foes=0;start();game.t=1;board();challenge();for(const o of "+finish+")answer(app.querySelector(`.choice[data-value=\"${o}\"]`))")
         said=js("lines.length")
         page.locator('.question .hear').tap()
@@ -169,13 +227,13 @@ with sync_playwright() as p:
         page.set_viewport_size({'width':w,'height':h})
         for f in [0,1,3]:
             for name,change in [('table',"board()"),('open hand',"openHand(kidSeat())"),
-             ('names',"skill.words=1;wordQuestion=()=>({kind:'words',ask:'Which words match the picture?',card:'swap',options:['Swap Top and Bottom','Draw from the Bottom','Garbage Collection'],answer:'Swap Top and Bottom',hint:'It starts with S.'});practice.sums=false;challenge();showHint()"),
-             ('rows',"practice.words=false;sumQuestion=()=>({kind:'sums',ask:sumStories['×'][0](5,6),sum:'5 × 6',said:'',options:[29,30,31],answer:30,hint:'Count by 6. Do it 5 times.',paws:true});challenge();showHint()"),
-             ('paws',"practice.words=false;sumQuestion=()=>({kind:'sums',ask:'You have 12 cards. The other player has 8 cards. How many together?',sum:'12 + 8',said:'',options:[19,20,21],answer:20,hint:'Start at 12. Count up 8.',paws:true});challenge();showHint()"),
-             ('prizes',"prize(true);show=true;render()"),('settings',"menu();settings()"),('paused',"settings()")]:
-                bad=js("""([change,f])=>{closeHelp();const keep=[wordQuestion,sumQuestion];skill={words:0,sums:0,run:{words:0,sums:0}};practice={words:true,sums:true};foes=f;mode=3;start();thinking++;game.t=kidSeat();game.last='skip';board();eval(change);[wordQuestion,sumQuestion]=keep
+             *[(kind+str(i),"practice.%s=false;skill.%s=%d;nextQuestion=(old=>k=>{let best;for(let i=0;i<12;i++){skill.recent=[];const q=old(k),z=q.ask.length+q.options.join('').length*2+(q.pic?q.pic.length*20:0);if(!best||z>best.z)best={...q,z}}return best})(keep[0]);challenge();task.quiz.help=2;render()"%('words' if kind=='sums' else 'sums',kind,i*2+1)) for kind,n in (('sums',15),('words',9)) for i in range(n-1)],
+             *[('missed'+str(i),"practice.words=false;skill.sums=%d;challenge();answer([...app.querySelectorAll('.choice')].find(c=>c.dataset.value!==String(game.quiz.answer)))"%i) for i in (13,15,21,27)],
+             *[(kind+'Lesson'+str(i),"practice.%s=false;skill.%s=%d;skill.met=[];challenge()"%('words' if kind=='sums' else 'sums',kind,i*2)) for kind,r in (('sums',range(4,15)),('words',range(2,9))) for i in r],
+             ('prizes',"prize();show=true;render()"),('settings',"menu();settings()"),('paused',"settings()")]:
+                bad=js("""([change,f])=>{closeHelp();const keep=[nextQuestion];skill={words:0,sums:0,run:{words:0,sums:0},played:{},met:[...sumTopics,...wordTopics].map(t=>t.name),recent:[]};practice={words:true,sums:true};foes=f;mode=3;start();thinking++;game.t=kidSeat();game.last='skip';board();eval(change);nextQuestion=keep[0]
                     const hits=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1
-                    const box=e=>e.getBoundingClientRect(),seen=[...(helper||app).querySelectorAll(helper?'button':'.tryIt,.dialog button,.dialog h2,.dialog .card,.question,.pips svg')].filter(e=>box(e).width&&!e.closest('[inert]'))
+                    const box=e=>e.getBoundingClientRect(),seen=[...(helper||app).querySelectorAll(helper?'button,select':'.tryIt,.dialog button,.dialog h2,.dialog .card,.question,.pips svg')].filter(e=>box(e).width&&!e.closest('[inert]'))
                     const off=seen.filter(e=>{const b=box(e);return b.left<-1||b.top<-1||b.right>innerWidth+1||b.bottom>innerHeight+1}).map(e=>e.className.baseVal??e.className)
                     const it=helper?null:app.querySelector('.board:not([inert]) .tryIt,.playSurface .tryIt')
                     if(it)for(const e of app.querySelectorAll('.pause,.drawStack,.pile .card,.log,.tip,.tableHand .card,.handFan .card,.rival,.bar button'))if(box(e).width&&hits(box(it),box(e)))off.push('challenge over '+e.className)

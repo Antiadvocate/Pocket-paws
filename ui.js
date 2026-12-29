@@ -287,7 +287,8 @@ const timed=(label,fn)=>'<button class="go timed" onclick="'+bind(fn)+'"><i clas
 function dialogActions(locked,reveal,saved){
  if(locked)return action(saved?'Hide it':'Look',reveal,'go')
  if(phase==='reply')return (kid(viewer)?action('OK',task.actions[0][1],'go'):timed('OK',task.actions[0][1]))+task.actions.slice(1).map(([name,fn])=>action(name,fn,'stop interrupt')).join('')
- if(phase==='victim'||phase==='challenge'&&!game.challenged)return task.actions.map(([name,fn])=>action(name,fn,'plain')).join('')
+ if(phase==='challenge')return task.actions.map(([name,fn])=>action(name,fn,name==='Not now'?'plain':'go')).join('')
+ if(phase==='victim')return task.actions.map(([name,fn])=>action(name,fn,'plain')).join('')
  return task.actions.map(([name,fn],i)=>action(name,fn,name==='Nope!'?'stop':i?'plain':'go')).join('')
 }
 // The drawer keeps the turn until the picture is safely face down.
