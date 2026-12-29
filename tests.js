@@ -4,7 +4,9 @@
  const set=(a,b,d=['skip','mix','boom','impl'])=>{
   mode=3;start();Object.assign(game,{t:0,hands:[a,b],deck:d});board()
  }
- const use=(p=game.t)=>{play(p,[0]);if(phase==='reply')chooseAction()}
+ const finishPreview=()=>{if(phase==='drawPeek')task.complete()}
+ const drawAndWait=()=>{draw();finishPreview()}
+ const use=(p=game.t)=>{play(p,[0]);if(phase==='reply')chooseAction();finishPreview()}
  const put=()=>{ok(phase==='insert');show=true;render();chooseAction()}
  const pick=(i=0)=>{ok(phase==='choose');task.onPick(i)}
  for(mode of [0,1,2,3]){
@@ -12,7 +14,7 @@
   ok(game.hands.every(h=>h.length===8&&h.includes('safe')))
   let i=0
   while(phase!=='won'&&i++<220){
-   if(phase==='board')draw()
+   if(phase==='board')drawAndWait()
    else if(phase==='peek')chooseAction()
    else if(phase==='insert')put()
    else throw Error(phase)
@@ -26,8 +28,8 @@
   ok(game.deck.includes('impl')&&game.deck.includes('boom'))
  }
  set(['attack'],['skip'],['see','mix','impl','boom']);use()
- draw();ok(game.t===1&&game.left===1&&phase==='board'&&game.fresh[1]===1)
- draw();ok(game.t===0&&game.fresh[1]===2)
+ drawAndWait();ok(game.t===1&&game.left===1&&phase==='board'&&game.fresh[1]===1)
+ drawAndWait();ok(game.t===0&&game.fresh[1]===2)
  openHand(1);ok(focusIndex===2&&game.fresh[1]===-1)
  set(['attack','no'],['attack','no'])
  play(0,[0]);chooseAction(1);chooseAction();chooseAction(1);chooseAction();chooseAction()
@@ -42,20 +44,20 @@
   if(phase==='peek')chooseAction()
   ok(phase==='board',k)
  }
- set(['safe','streak'],[],['impl','boom']);draw();ok(game.up);put()
- ok(game.deck[0]==='impl');game.t=0;draw();ok(phase==='won'&&viewer===1)
- set(['streak','safe'],['favor'],['boom','impl']);draw();ok(game.hands[0].includes('boom'));use();pick(0);put()
+ set(['safe','streak'],[],['impl','boom']);drawAndWait();ok(game.up);put()
+ ok(game.deck[0]==='impl');game.t=0;drawAndWait();ok(phase==='won'&&viewer===1)
+ set(['streak','safe'],['favor'],['boom','impl']);drawAndWait();ok(game.hands[0].includes('boom'));use();pick(0);put()
  ok(game.hands[1][0]==='streak'&&game.deck[0]==='boom'&&!game.hands[0].length)
  set(['bark'],['bark','safe']);use();ok(phase==='saved'&&game.hands[1].length===0&&game.deck.length===4)
  set(['bark','safe'],[]);use();ok(game.bark===0);game.hands[1].push('bark');game.t=1;use();ok(phase==='saved'&&viewer===0)
  set(['bark','bark'],[]);use();ok(phase==='won'&&viewer===0)
  set(['tower','skip'],['favor']);use();game.t=1;use();ok(game.stash.length===5&&game.hands[0][0]==='skip')
- set(['take','safe'],['bury'],['boom','impl']);use();game.t=1;ok(legal(1,['bury']));draw();chooseAction();ok(viewer===0);put();ok(game.t===0&&!game.take[1])
+ set(['take','safe'],['bury'],['boom','impl']);use();game.t=1;ok(legal(1,['bury']));drawAndWait();chooseAction();ok(viewer===0);put();ok(game.t===0&&!game.take[1])
  set(['personal','target'],[]);use();ok(game.left===3);use();chooseAction();ok(game.left===5&&game.t===1)
  set(['pot','c0'],['c1']);use();pick();pick();ok(game.deck.slice(0,2).join()==='c1,c0')
  set(['garbage','c2'],['c3']);use();pick();pick();ok(game.deck.length===6&&game.deck.includes('c2')&&game.deck.includes('c3'))
  set(['mark','favor'],['c1']);use();ok(game.marks[1][0]===0);use();pick();ok(!game.marks[1].length)
- set(['curse'],['safe'],['boom','impl']);use();ok(game.blind[1]);game.t=1;draw();put();ok(!game.blind[1])
+ set(['curse'],['safe'],['boom','impl']);use();ok(game.blind[1]);game.t=1;drawAndWait();put();ok(!game.blind[1])
  set(['curse'],['skip']);use();game.t=1;openHand(1);chooseAction();chooseAction();ok(game.t===0&&game.blind[1])
  set([],['now']);use(1);ok(viewer===1&&phase==='future');chooseAction();ok(game.t===0)
  set(['streak','boom','bomb'],[],['impl','c1']);play(0,[2]);chooseAction();ok(game.deck.length===2&&game.deck.includes('impl')&&!game.deck.includes('boom'))

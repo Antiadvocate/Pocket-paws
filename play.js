@@ -111,8 +111,7 @@ function receive(p,k,next,heading,autoDraw=false){
  h.push(k)
  if(autoDraw){
   g.fresh[p]=h.length-1
-  next()
-  return animateDraw(p)
+  return next()
  }
  peek(p,k,next,heading)
 }
@@ -125,7 +124,7 @@ function draw(bottom=false){
   return peek(p,k,()=>receive(1-p,k,()=>finish(),'Your intercepted card'),'Pass this draw to '+names[1-p])
  }
  if(k!=='boom'||g.hands[p].includes('streak'))g.blind[p]=false
- receive(p,k,()=>finish(),'Your draw',true)
+ revealDraw(p,k,()=>receive(p,k,()=>finish(),'Your draw',true))
 }
 function transfer(p,i){
  let k=takeCard(1-p,i)

@@ -100,6 +100,9 @@ aside .card{--w:min(23vw,30vh)}
 .helper .corner{position:absolute;right:18px;top:18px;background:#744061;color:white;width:46px;height:46px;font-size:16px}
 .soundSettings{width:min(590px,92vw);padding:32px 32px 36px;font-size:19px;font-weight:650}
 .soundSettings .row{flex-wrap:wrap}
+#tryVoice{min-width:205px}
+#verified:not([hidden]){display:flex;align-items:center;justify-content:center;gap:14px;margin:22px auto 0;width:100%;font-size:22px;color:#103e32;background:#83f1a5;box-shadow:0 6px 0 #19835c}
+#verified span{font-size:38px;font-weight:1000;line-height:1.25}
 .helperTitle{font-size:clamp(22px,3vw,30px);font-weight:900;gap:12px;letter-spacing:-.03em;padding-right:24px}
 .helperTitle .glyph{color:#81dfff}
 .soundSettings p{margin:20px 0}#testResult{color:#ffdc79}
@@ -325,4 +328,25 @@ aside.inspector{display:flex;flex-direction:row;gap:1.5vw;background:#381c39f5;b
 .requestFan .card{--w:min(22vh,24vw)}
 @media(orientation:portrait){
  .insert.visible .body{flex-direction:column}
+}
+
+.drawView{position:fixed;inset:0;z-index:10;background:linear-gradient(#28112de0,#381a32bd 40%,#124b49b8);display:flex;flex-direction:column;gap:2.2vh;justify-content:flex-end;align-items:center;padding-bottom:max(5vh,env(safe-area-inset-bottom));color:var(--cream)}
+.drawView .who{padding:4px 22px 4px 5px;border-radius:60px;background:#146456;box-shadow:0 3px #082a28}
+.peekFace .readable{position:relative}
+.peekFace .card{--w:min(40vh,44vw);touch-action:none;box-shadow:0 0 0 4px #ffe67c,0 0 28px #ffce64bf,0 10px 10px #46102a99}
+.peekFace .assist{position:absolute;left:calc(100% + 3vw)}
+.drawView .track{width:min(40vh,44vw);box-shadow:0 0 0 2px #fff1ab88}
+.drawView .timeLeft{background:#ffde65}
+.peekFace .tucked{display:none;position:absolute;inset:0}
+.drawView.returning{pointer-events:auto}
+.returning .assist,.returning .who,.returning .track{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .drawView:not(.returning) .peekFace{animation:showDraw .35s ease-out}
+ .returning .peekFace{animation:putAway .42s ease-in forwards}
+ .returning .readable>button{animation:frontAway .16s linear forwards}
+ .returning .tucked{display:block;animation:showBack .16s .16s linear both}
+ @keyframes showDraw{from{opacity:.35;transform:translateY(-20vh) scale(.48) rotateY(-85deg)}}
+ @keyframes frontAway{to{transform:perspective(800px) rotateY(90deg);visibility:hidden}}
+ @keyframes showBack{from{transform:perspective(800px) rotateY(-90deg)}}
+ @keyframes putAway{to{transform:translateY(22vh) rotate(8deg) scale(.33);opacity:.12}}
 }

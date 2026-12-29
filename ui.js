@@ -231,26 +231,70 @@ function promptLabel(locked){
  if(locked)return 'Peek here'
  return ({won:'Winner',reply:'Optional stop',saved:'Safe!',target:'Choose',request:'Choose',insert:'Hide the card',give:'Choose',check:'Your choice',future:'Your peek',shared:'Your peek',peek:'Your card'})[phase]||'Your move'
 }
-function animateDraw(p){
- const pile=app.querySelector('.drawStack .card'),fan=app.querySelectorAll('.handFan')[1-p]
- if(!pile||!fan||!motionOK()||!Element.prototype.animate)return
- const from=pile.getBoundingClientRect(),to=fan.getBoundingClientRect()
- const fly=document.createElement('div')
- fly.className='flying'
- fly.innerHTML=card(null)
- fly.style.cssText='left:'+from.left+'px;top:'+from.top+'px;--width:'+from.width+'px'
- app.append(fly)
- const x=to.left+to.width/2-from.left-from.width/2,y=to.top+to.height/2-from.top-from.height/2
- const anim=fly.animate([{transform:'scale(1)'},{transform:'translate('+x+'px,'+y+'px) rotate('+(p?-16:16)+'deg) scale(.55)',opacity:0}],{duration:530,easing:'ease-in-out'})
- anim.onfinish=()=>fly.remove()
+// The drawer keeps the turn until the picture is safely face down.
+function revealDraw(p,k,next){
+ phase='drawPeek';viewer=p;show=true
+ let held=false,returning=false,remaining=3500,last=performance.now(),started=last
+ const current=task={k,complete(){
+  if(task!==current)return
+  cancelAnimationFrame(responseFrame)
+  closeHelp()
+  task=null;show=false
+  next()
+ }}
+ render()
+ const face=app.querySelector('.peekFace .card'),bar=app.querySelector('.drawView .timeLeft')
+ function tuck(){
+  if(returning||task!==current)return
+  returning=true
+  if(!motionOK())return current.complete()
+  app.querySelector('.drawView').classList.add('returning')
+  setTimeout(current.complete,420)
+ }
+ face.onpointerdown=e=>{
+  if(!e.isPrimary||returning)return
+  held=true;started=performance.now()
+  face.setPointerCapture(e.pointerId)
+ }
+ face.onpointerup=e=>{
+  if(!held)return
+  held=false
+  if(performance.now()-started<350)tuck()
+ }
+ face.onpointercancel=face.onlostpointercapture=()=>{held=false}
+ face.onclick=e=>{if(e.detail===0)tuck()}
+ function tick(now){
+  if(task!==current||returning)return
+  if(!held&&!helper&&!playing&&!document.hidden){
+   remaining-=Math.min(125,now-last)
+   bar.style.transform='scaleX('+Math.max(0,remaining/3500)+')'
+   if(remaining<=0)return tuck()
+  }
+  last=now
+  responseFrame=requestAnimationFrame(tick)
+ }
+ responseFrame=requestAnimationFrame(tick)
 }
-
+function drawView(){
+ // Keep the board visible but prevent taps from drawing a second card.
+ const boardMarkup=table().replace('class="board"','class="board" inert')
+ app.innerHTML=boardMarkup+`<div class="drawView${seat(viewer)}">
+  <div class="who">${badge(viewer)}${viewer?'Eli’s card':'Your card'}</div>
+  <div class="peekFace">${card(task.k,'void 0')}</div>
+  <div class="track"><div class="timeLeft"></div></div>
+ </div>`
+ addCardHelp()
+ const face=app.querySelector('.peekFace .card')
+ face.setAttribute('aria-label','Hide '+title(task.k))
+ face.parentElement.insertAdjacentHTML('beforeend','<div class="tucked">'+card(null)+'</div>')
+}
 function render(){
  cancelDrag()
  cancelAnimationFrame(responseFrame)
  closeHelp()
  callbacks=[];app.scrollTop=0
  if(phase==='board'){app.innerHTML=table();return}
+ if(phase==='drawPeek')return drawView()
  if(phase==='hand'||(phase==='choose'&&show)){app.innerHTML=hand();addCardHelp();wireFan();return}
  const locked=task.privateView&&!show
  const reveal=()=>{show=true;focusIndex=0;render()}
@@ -267,6 +311,7 @@ function render(){
 }
 function hideSecrets(){
  resetVoice()
+ if(phase==='drawPeek')return task.complete()
  if(phase==='hand')board()
  else if(task?.privateView&&show){show=false;render()}
 }

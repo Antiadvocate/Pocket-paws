@@ -120,27 +120,29 @@ function say(text,chosen,button,done,failed){
 function setupAudio(p=0){
  resetVoice()
  panel(p,`<div class="soundSettings"><div class="helperTitle">${icon('phones')} Eli’s headphones</div>
- <p>Connect headphones first. The iPad sends speech to its current audio output. If headphones disconnect, the speaker could play a secret.</p>
- <p id="testResult" role="status">Play a test. Make sure only Eli can hear it.</p>
- <div class="row"><button id="tryVoice" class="gold">${icon('hear')} Test</button>
- <button id="verified" hidden>Only Eli heard it ✓</button>
+ <p>Connect Eli’s headphones first. If they disconnect, the iPad speaker could give away a card.</p>
+ <p id="testResult" role="status">Tap Play greeting, then tap the green check if only Eli hears it. No microphone needed.</p>
+ <div class="row"><button id="tryVoice" class="gold">${icon('hear')} Play greeting</button>
  <button class="soft" onclick="resetVoice()">Stay silent</button></div>
+ <button id="verified" hidden><span aria-hidden="true">✓</span> Only Eli heard it</button>
  <button class="corner" aria-label="Close" onclick="closeHelp()">${icon('close')}</button></div>`)
  const test=helper.querySelector('#tryVoice'),yes=helper.querySelector('#verified'),note=helper.querySelector('#testResult')
  test.onclick=()=>{
-  yes.hidden=true
-  if(playing){stopTalking();note.textContent='Tap Test to try again.';return}
+  yes.hidden=true;yes.onclick=null
+  if(playing){stopTalking();note.textContent='Tap Play greeting to try again.';return}
   const v=localEnglish()
-  note.textContent='Listening for a hello…'
-  say('Hello, Eli! Can you hear me in your headphones?',v,test,()=>{
-   note.textContent='Did the greeting play only in the headphones?'
-   yes.hidden=false
-   yes.onclick=()=>{
-    voice=v;closeHelp()
-    const b=document.querySelector('#audioSetup')
-    if(b)b.innerHTML=icon('phones')+' Audio on'
-   }
-  },()=>{note.textContent='No local voice played. Check your iPad’s English voices, or use the movie button for silent help.'})
+  // Some iPads play speech without firing the end event. Confirm by touch.
+  note.textContent='Tap the green check only if the greeting plays through Eli’s headphones alone.'
+  yes.hidden=false
+  yes.onclick=()=>{
+   voice=v;closeHelp()
+   const b=document.querySelector('#audioSetup')
+   if(b)b.innerHTML=icon('phones')+' Audio on'
+  }
+  say('Hello, Eli! If only you can hear me, tap the big green check mark.',v,test,null,()=>{
+   yes.hidden=true;yes.onclick=null
+   note.textContent='Couldn’t finish the greeting. Try again or use the movie button for silent help.'
+  })
  }
 }
 function listen(k,button){
@@ -176,7 +178,7 @@ function soundButton(k){
  return `<button type="button" class="hear" aria-label="Read ${title(k)} to Eli" onclick="listen('${k}',this)">${icon('hear')}</button>`
 }
 function addCardHelp(){
- for(const face of app.querySelectorAll('aside .card[data-face],.dialog .body .card[data-face]')){
+ for(const face of app.querySelectorAll('.peekFace .card[data-face],aside .card[data-face],.dialog .body .card[data-face]')){
   if(face.closest('.requestFan'))continue
   const k=face.dataset.face
   const wrap=document.createElement('div')

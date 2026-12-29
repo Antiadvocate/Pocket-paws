@@ -32,6 +32,9 @@ with sync_playwright() as p:
     js("synth.getVoices=()=>[{lang:'en-US',localService:true,voiceURI:'test'}]")
     tap('#tryVoice')
     assert js("lines.length===1 && lines[0].startsWith('Hello') && !voice")
+    assert js("lines[0].includes('tap the big green check mark')")
+    assert page.locator('#verified').is_visible()
+    shot('audio-confirm')
     js('lastSpeech.onend()')
     tap('#verified')
     assert js('!!voice')
@@ -89,6 +92,21 @@ with sync_playwright() as p:
     page.emulate_media(reduced_motion='reduce')
     js('start();movie("safe")')
     assert js('document.getAnimations().length===0')
+    js('menu()')
+    tap('#audioSetup')
+    tap('#tryVoice')
+    js('lastSpeech.onerror()')
+    assert not page.locator('#verified').is_visible() and not js('voice')
+    tap('#tryVoice')
+    tap('#tryVoice')
+    assert not page.locator('#verified').is_visible() and not js('voice')
+    tap('#tryVoice')
+    # Confirm while the greeting is playing, without any speech end event.
+    tap('#verified')
+    assert js('!!voice && !playing && !helper')
+    assert page.locator('#audioSetup').inner_text().strip()=='Audio on'
+    js('lastSpeech.onend()')
+    assert js('!!voice')
     assert not errors,errors
     print('Private help checks passed for all 36 cards.')
 
