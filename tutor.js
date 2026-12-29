@@ -108,27 +108,26 @@ const ownWords=['Number patterns','Chance','Which part first?','Mystery numbers'
 let fresh={sums:[],words:[],ideas:[]},stocking=false,stocked=0
 try{fresh={...fresh,...JSON.parse(localStorage.pawsFresh||'{}')}}catch{}
 function saveFresh(){try{localStorage.pawsFresh=JSON.stringify(fresh)}catch{}}
-// The number topics coming up if the next answers are right.
+// The number topics that could come up in the next few questions.
 function upcoming(){
  const list=ladder.sums,last=list.length*2-1,step=skill.sums
- if(step>=last-1)return shuffle(list.slice(-7)).slice(0,4).map(t=>[t,1+Math.max(0,step-last)])
- return list.slice(step>>1,(step>>1)+5).map((t,i)=>[t,i?0:step&1])
+ if(step>=last)return shuffle(list.slice(-7)).slice(0,4).map(t=>[t,1+step-last])
+ return list.slice(step>>1,(step>>1)+9).filter(t=>!ownWords.includes(t.name)).slice(0,6).map((t,i)=>[t,i||isNew(t)?0:step&1])
 }
+const take=(kind,at)=>{const q=fresh[kind].splice(at,1)[0];saveFresh();return {...q,fresh:true,hinted:false,help:0,ideas:0,done:''}}
+// A Claude story for one of these number topics, if there is one.
+function storyFor(kind,names){
+ const at=tutor.on&&kind==='sums'?fresh.sums.findIndex(q=>names.includes(q.topic)&&q.step>=skill.sums-8):-1
+ return at<0?null:take(kind,at)
+}
+// Ideas come from Claude whenever there are any, and so does every other word question.
 function freshQuestion(kind){
- if(!tutor.on)return null
- let at=0
- if(kind==='sums'){
-  const step=skill.sums,last=ladder.sums.length*2-1,name=ladder.sums[step>>1]?.name
-  at=fresh.sums.findIndex(q=>step>=last?q.step>=last-1:q.topic===name&&q.step>=step-1)
- }else if(kind==='words'){
-  // Every other word question is a new puzzle, once the child reads whole sentences.
+ if(kind==='sums'||!tutor.on)return null
+ if(kind==='words'){
   game.wordTurns=(game.wordTurns||0)+1
   if(skill.words<6||game.wordTurns%2===0)return null
  }
- const q=fresh[kind][at]
- if(!q)return null
- fresh[kind].splice(at,1);saveFresh()
- return {...q,fresh:true,hinted:false,help:0,ideas:0,done:''}
+ return fresh[kind].length?take(kind,0):null
 }
 const digits=t=>(String(t).match(/\d+/g)||[]).sort().join()
 const parsed=text=>{try{return JSON.parse(text.slice(text.search(/[[{]/),Math.max(text.lastIndexOf(']'),text.lastIndexOf('}'))+1))}catch{return null}}
@@ -160,8 +159,8 @@ async function restock(){
  if(!low)return
  stocking=true;stocked=Date.now()
  try{
-  // Whatever is no longer near the child's level makes room.
-  if(next.length)fresh.sums=fresh.sums.filter(q=>next.some(([t])=>t.name===q.topic)).slice(-4)
+  // Unused stories wait for the next game's climb.
+  fresh.sums=fresh.sums.slice(-12)
   const sums=next.filter(([t])=>!fresh.sums.some(q=>q.topic===t.name)).map(([t,s])=>({kind:'sums',topic:t.name,step:ladder.sums.indexOf(t)*2+s,said:'',...t.make(s)}))
   const kinds=practice.words&&skill.words>5&&fresh.words.length<2?shuffle([...puzzleKinds]).slice(0,4):[],ideas=practice.ideas&&fresh.ideas.length<2?3:0
   const got=parsed(await consult(writePrompt(sums,kinds,ideas,skill.words>13?'some interesting':'easy'),true))

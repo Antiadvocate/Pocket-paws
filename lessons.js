@@ -308,13 +308,32 @@ const ladder={sums:sumTopics,words:wordTopics}
 // Past the last number topic there are ten more steps, where the numbers just keep growing.
 const growing={sums:10,words:0}
 const topStep=kind=>ladder[kind].length*2-1+growing[kind]
-// The next question for where the child is now. Beyond the ladder it mixes the hardest topics.
+// Topics that feel alike to a child, so two of a sort never come close together.
+const kinds={adding:['Adding','Bigger adding','Big adding','Hundreds'],taking:['Taking away','Bigger taking away','Big taking away'],finding:['Missing numbers','Mystery numbers'],times:['Equal groups','Times tables','Bigger times','Covering a floor'],sharing:['Sharing','Halves and quarters','Parts of a group','Leftovers'],steps:['Two steps','Which part first?','Secret prices'],cards:['Card names','Look-alikes','Clues'],sounds:['Rhymes','Missing letters'],meanings:['Opposites','Same meaning','Word builders'],stories:['Tiny stories','Story clues']}
+const sortOf=name=>Object.keys(kinds).find(k=>kinds[k].includes(name))||name
+// Topics near the child's level, best first, leaving out the sorts they just had.
+function nearby(kind){
+ const list=ladder[kind],step=skill[kind],at=Math.min(list.length-1,step>>1),end=step>=list.length*2-1
+ const order=end?shuffle(list.map((t,i)=>i).filter(i=>i>=list.length-7||i>=13&&isNew(list[i]))):[0,1,2,-1,3,-2,-3,4,-4].map(d=>at+d).filter(i=>list[i])
+ for(let n=3;n>0;n--){
+  const past=skill.last[kind].slice(-n),fits=order.filter(i=>!past.includes(sortOf(list[i].name)))
+  if(fits.length)return fits
+ }
+ return order
+}
+const isNew=t=>t.lesson&&!skill.met.includes(t.name)
+// The next question. Past the last topic it mixes the hardest ones and any hard ideas skipped on the way.
 function nextQuestion(kind){
- const step=skill[kind],list=ladder[kind],last=list.length*2-1,end=step>last||step===topStep(kind)
- let q
- for(let i=0;i<20;i++){
-  const topic=list[end?list.length-1-between(0,6):step>>1]
-  q={kind,topic:topic.name,said:'',...topic.make(end?1+Math.max(0,step-last):step&1)}
+ const list=ladder[kind],last=list.length*2-1,near=nearby(kind),step=skill[kind],at=step>>1,over=Math.max(0,step-last)
+ const story=storyFor(kind,near.filter(i=>step>=last||i>=at&&i<at+4).map(i=>list[i].name))
+ const pick=story?list.findIndex(t=>t.name===story.topic):near[0],topic=list[pick]
+ // Moving up to find something different counts as moving up.
+ if(step<last&&pick>at)skill[kind]=pick*2
+ skill.last[kind]=[...skill.last[kind],sortOf(topic.name)].slice(-3)
+ let q=story
+ for(let i=0;!story&&i<20;i++){
+  const stage=step>=last?1+(pick>=list.length-7?over:0):isNew(topic)?0:pick===at?step&1:pick<at?1:0
+  q={kind,topic:topic.name,said:'',...topic.make(stage)}
   if(!skill.recent.includes(q.ask+(q.show||q.answer)))break
  }
  skill.recent=[...skill.recent,q.ask+(q.show||q.answer)].slice(-120)

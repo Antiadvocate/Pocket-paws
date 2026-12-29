@@ -2,14 +2,20 @@
 // the gold Challenge button to win a card. It is never required, timed or scored.
 let practice={words:true,sums:true,ideas:true}
 // Where the child is on each ladder in lessons.js, the run of right or wrong answers
-// this game, the ideas already introduced, and the last questions, so none comes straight back.
-let skill={words:0,sums:0,run:{words:0,sums:0},played:{},met:[],recent:[]}
+// answers, the sorts of question just seen, the ideas already introduced, and the last questions, so none comes straight back.
+// It starts a little way up. One miss steps back, so a guess that is too high costs little.
+const startAt=8
+let skill={words:startAt,sums:startAt,streak:0,played:false,last:{words:[],sums:[]},met:[],recent:[]}
 try{
  practice={...practice,...JSON.parse(localStorage.pawsPractice||'{}')}
  const saved=JSON.parse(localStorage.pawsLevels||'null'),old=JSON.parse(localStorage.pawsSkill||'null')
- if(saved?.run)skill={...skill,...saved}
+ if(saved){
+  skill={...skill,...saved}
+  // Earlier versions climbed too slowly and left strong players near the bottom.
+  if(!saved.last){skill.played=false;for(const kind of ['sums','words'])skill[kind]=Math.max(startAt,skill[kind]|0)}
+ }
  // Carry on from about the same place as the older, shorter scale.
- else if(old?.run){skill.sums=[0,4,8,12][old.sums]||0;skill.words=[0,2,4][old.words]||0}
+ else if(old?.run)skill.sums=Math.max(startAt,[0,4,8,12][old.sums]||0)
  for(const kind of ['sums','words'])skill[kind]=Math.max(0,Math.min(topStep(kind),skill[kind]|0))
 }catch{}
 function saveSkill(){try{localStorage.pawsLevels=JSON.stringify(skill)}catch{}}
@@ -50,7 +56,10 @@ function challenge(){
  if(!canTry())return
  if(!g.quiz?.topic){
   const kinds=kindsOn();g.asked=(g.asked||0)+1
-  const kind=kinds[(g.asked-1)%kinds.length]
+  // Every fourth is an idea to imagine. The rest take turns.
+  const asked=kinds.filter(k=>k!=='ideas'),idea=kinds.length>asked.length&&(!asked.length||g.asked%4===0)
+  g.turns=(g.turns||0)+!idea
+  const kind=idea?'ideas':asked[(g.turns-1)%asked.length]
   g.quiz=freshQuestion(kind)||(kind==='ideas'?nextIdea():nextQuestion(kind))
   if(kind==='ideas'||g.quiz.fresh)skill.recent=[...skill.recent,g.quiz.ask].slice(-120)
   saveSkill()
@@ -135,24 +144,29 @@ function keep(k){
  // Show it straight away, ready to play now or save for later.
  if(g.solo&&!g.blind[0])openHand(0)
 }
-// It follows the answers, not the cards: a big hand can be luck. The first right answer
-// climbs a step, and each one after it in a row goes straight to the next idea.
-// Help stays put, and two misses in a row step back down.
-function grade(kind,how){
- const run=skill.run,now=skill[kind]
- run[kind]=how==='first'?Math.max(0,run[kind])+1:how==='missed'?Math.min(0,run[kind])-1:0
- let next=run[kind]>1?((now>>1)+1)*2:run[kind]>0?now+1:now
- if(run[kind]<=-2){next=now-1;run[kind]=0}
- skill[kind]=Math.max(0,Math.min(topStep(kind),next));skill.played[kind]=true
- saveSkill();restock()
+// The level moves on every turn. It follows the answers, not the cards: a big hand can be
+// luck. A right answer lifts numbers and words together, by more each time in a row. A miss
+// drops the kind that was missed, and the climb back is gentler. A hint holds steady.
+function lift(kind,by){
+ const now=skill[kind],last=ladder[kind].length*2-1
+ skill[kind]=Math.max(0,Math.min(topStep(kind),by>0?now>=last?now+2:Math.min(last,((now>>1)+by)*2+1):now>last?now-4:((now>>1)+by)*2+1))
 }
-// A new game warms up one step lower than the last one finished, then climbs again.
+function grade(kind,how){
+ skill.streak=how==='first'?skill.streak+1:how==='missed'?-1:Math.min(0,skill.streak)
+ if(how==='first')for(const k of ['sums','words'])lift(k,Math.max(1,Math.min(4,skill.streak+1)))
+ if(how==='missed')lift(kind,-2)
+ skill.played=true;saveSkill();restock()
+}
+// A new game opens a little below where the last one ended, so there is room to climb.
 function warmUp(){
- for(const kind of ['sums','words'])if(skill.played[kind]){skill[kind]=Math.max(0,skill[kind]-1);skill.run[kind]=0}
- skill.played={};saveSkill()
+ if(skill.played)for(const kind of ['sums','words']){
+  const now=Math.min(skill[kind],ladder[kind].length*2-1)
+  skill[kind]=Math.min(now,Math.max(startAt,now-6))
+ }
+ skill.streak=0;skill.played=false;saveSkill()
 }
 function setLevel(kind,topic){
- skill[kind]=topic*2;skill.run[kind]=0;skill.played[kind]=false;saveSkill()
+ skill[kind]=topic*2;skill.streak=0;skill.played=false;skill.last[kind]=[];saveSkill()
 }
 const levelPicker=kind=>'<label>'+icon(kind)+'<span>'+(kind==='sums'?'Number':'Word')+' level</span><select onchange="setLevel(\''+kind+'\',+this.value)">'+
  ladder[kind].map((t,i)=>'<option value="'+i+'"'+(i===Math.min(ladder[kind].length-1,skill[kind]>>1)?' selected':'')+'>'+(i+1)+'. '+t.name+'</option>').join('')+'</select></label>'

@@ -2209,13 +2209,32 @@ const ladder={sums:sumTopics,words:wordTopics}
 // Past the last number topic there are ten more steps, where the numbers just keep growing.
 const growing={sums:10,words:0}
 const topStep=kind=>ladder[kind].length*2-1+growing[kind]
-// The next question for where the child is now. Beyond the ladder it mixes the hardest topics.
+// Topics that feel alike to a child, so two of a sort never come close together.
+const kinds={adding:['Adding','Bigger adding','Big adding','Hundreds'],taking:['Taking away','Bigger taking away','Big taking away'],finding:['Missing numbers','Mystery numbers'],times:['Equal groups','Times tables','Bigger times','Covering a floor'],sharing:['Sharing','Halves and quarters','Parts of a group','Leftovers'],steps:['Two steps','Which part first?','Secret prices'],cards:['Card names','Look-alikes','Clues'],sounds:['Rhymes','Missing letters'],meanings:['Opposites','Same meaning','Word builders'],stories:['Tiny stories','Story clues']}
+const sortOf=name=>Object.keys(kinds).find(k=>kinds[k].includes(name))||name
+// Topics near the child's level, best first, leaving out the sorts they just had.
+function nearby(kind){
+ const list=ladder[kind],step=skill[kind],at=Math.min(list.length-1,step>>1),end=step>=list.length*2-1
+ const order=end?shuffle(list.map((t,i)=>i).filter(i=>i>=list.length-7||i>=13&&isNew(list[i]))):[0,1,2,-1,3,-2,-3,4,-4].map(d=>at+d).filter(i=>list[i])
+ for(let n=3;n>0;n--){
+  const past=skill.last[kind].slice(-n),fits=order.filter(i=>!past.includes(sortOf(list[i].name)))
+  if(fits.length)return fits
+ }
+ return order
+}
+const isNew=t=>t.lesson&&!skill.met.includes(t.name)
+// The next question. Past the last topic it mixes the hardest ones and any hard ideas skipped on the way.
 function nextQuestion(kind){
- const step=skill[kind],list=ladder[kind],last=list.length*2-1,end=step>last||step===topStep(kind)
- let q
- for(let i=0;i<20;i++){
-  const topic=list[end?list.length-1-between(0,6):step>>1]
-  q={kind,topic:topic.name,said:'',...topic.make(end?1+Math.max(0,step-last):step&1)}
+ const list=ladder[kind],last=list.length*2-1,near=nearby(kind),step=skill[kind],at=step>>1,over=Math.max(0,step-last)
+ const story=storyFor(kind,near.filter(i=>step>=last||i>=at&&i<at+4).map(i=>list[i].name))
+ const pick=story?list.findIndex(t=>t.name===story.topic):near[0],topic=list[pick]
+ // Moving up to find something different counts as moving up.
+ if(step<last&&pick>at)skill[kind]=pick*2
+ skill.last[kind]=[...skill.last[kind],sortOf(topic.name)].slice(-3)
+ let q=story
+ for(let i=0;!story&&i<20;i++){
+  const stage=step>=last?1+(pick>=list.length-7?over:0):isNew(topic)?0:pick===at?step&1:pick<at?1:0
+  q={kind,topic:topic.name,said:'',...topic.make(stage)}
   if(!skill.recent.includes(q.ask+(q.show||q.answer)))break
  }
  skill.recent=[...skill.recent,q.ask+(q.show||q.answer)].slice(-120)
@@ -2226,14 +2245,20 @@ function nextQuestion(kind){
 // the gold Challenge button to win a card. It is never required, timed or scored.
 let practice={words:true,sums:true,ideas:true}
 // Where the child is on each ladder in lessons.js, the run of right or wrong answers
-// this game, the ideas already introduced, and the last questions, so none comes straight back.
-let skill={words:0,sums:0,run:{words:0,sums:0},played:{},met:[],recent:[]}
+// answers, the sorts of question just seen, the ideas already introduced, and the last questions, so none comes straight back.
+// It starts a little way up. One miss steps back, so a guess that is too high costs little.
+const startAt=8
+let skill={words:startAt,sums:startAt,streak:0,played:false,last:{words:[],sums:[]},met:[],recent:[]}
 try{
  practice={...practice,...JSON.parse(localStorage.pawsPractice||'{}')}
  const saved=JSON.parse(localStorage.pawsLevels||'null'),old=JSON.parse(localStorage.pawsSkill||'null')
- if(saved?.run)skill={...skill,...saved}
+ if(saved){
+  skill={...skill,...saved}
+  // Earlier versions climbed too slowly and left strong players near the bottom.
+  if(!saved.last){skill.played=false;for(const kind of ['sums','words'])skill[kind]=Math.max(startAt,skill[kind]|0)}
+ }
  // Carry on from about the same place as the older, shorter scale.
- else if(old?.run){skill.sums=[0,4,8,12][old.sums]||0;skill.words=[0,2,4][old.words]||0}
+ else if(old?.run)skill.sums=Math.max(startAt,[0,4,8,12][old.sums]||0)
  for(const kind of ['sums','words'])skill[kind]=Math.max(0,Math.min(topStep(kind),skill[kind]|0))
 }catch{}
 function saveSkill(){try{localStorage.pawsLevels=JSON.stringify(skill)}catch{}}
@@ -2274,7 +2299,10 @@ function challenge(){
  if(!canTry())return
  if(!g.quiz?.topic){
   const kinds=kindsOn();g.asked=(g.asked||0)+1
-  const kind=kinds[(g.asked-1)%kinds.length]
+  // Every fourth is an idea to imagine. The rest take turns.
+  const asked=kinds.filter(k=>k!=='ideas'),idea=kinds.length>asked.length&&(!asked.length||g.asked%4===0)
+  g.turns=(g.turns||0)+!idea
+  const kind=idea?'ideas':asked[(g.turns-1)%asked.length]
   g.quiz=freshQuestion(kind)||(kind==='ideas'?nextIdea():nextQuestion(kind))
   if(kind==='ideas'||g.quiz.fresh)skill.recent=[...skill.recent,g.quiz.ask].slice(-120)
   saveSkill()
@@ -2359,24 +2387,29 @@ function keep(k){
  // Show it straight away, ready to play now or save for later.
  if(g.solo&&!g.blind[0])openHand(0)
 }
-// It follows the answers, not the cards: a big hand can be luck. The first right answer
-// climbs a step, and each one after it in a row goes straight to the next idea.
-// Help stays put, and two misses in a row step back down.
-function grade(kind,how){
- const run=skill.run,now=skill[kind]
- run[kind]=how==='first'?Math.max(0,run[kind])+1:how==='missed'?Math.min(0,run[kind])-1:0
- let next=run[kind]>1?((now>>1)+1)*2:run[kind]>0?now+1:now
- if(run[kind]<=-2){next=now-1;run[kind]=0}
- skill[kind]=Math.max(0,Math.min(topStep(kind),next));skill.played[kind]=true
- saveSkill();restock()
+// The level moves on every turn. It follows the answers, not the cards: a big hand can be
+// luck. A right answer lifts numbers and words together, by more each time in a row. A miss
+// drops the kind that was missed, and the climb back is gentler. A hint holds steady.
+function lift(kind,by){
+ const now=skill[kind],last=ladder[kind].length*2-1
+ skill[kind]=Math.max(0,Math.min(topStep(kind),by>0?now>=last?now+2:Math.min(last,((now>>1)+by)*2+1):now>last?now-4:((now>>1)+by)*2+1))
 }
-// A new game warms up one step lower than the last one finished, then climbs again.
+function grade(kind,how){
+ skill.streak=how==='first'?skill.streak+1:how==='missed'?-1:Math.min(0,skill.streak)
+ if(how==='first')for(const k of ['sums','words'])lift(k,Math.max(1,Math.min(4,skill.streak+1)))
+ if(how==='missed')lift(kind,-2)
+ skill.played=true;saveSkill();restock()
+}
+// A new game opens a little below where the last one ended, so there is room to climb.
 function warmUp(){
- for(const kind of ['sums','words'])if(skill.played[kind]){skill[kind]=Math.max(0,skill[kind]-1);skill.run[kind]=0}
- skill.played={};saveSkill()
+ if(skill.played)for(const kind of ['sums','words']){
+  const now=Math.min(skill[kind],ladder[kind].length*2-1)
+  skill[kind]=Math.min(now,Math.max(startAt,now-6))
+ }
+ skill.streak=0;skill.played=false;saveSkill()
 }
 function setLevel(kind,topic){
- skill[kind]=topic*2;skill.run[kind]=0;skill.played[kind]=false;saveSkill()
+ skill[kind]=topic*2;skill.streak=0;skill.played=false;skill.last[kind]=[];saveSkill()
 }
 const levelPicker=kind=>'<label>'+icon(kind)+'<span>'+(kind==='sums'?'Number':'Word')+' level</span><select onchange="setLevel(\''+kind+'\',+this.value)">'+
  ladder[kind].map((t,i)=>'<option value="'+i+'"'+(i===Math.min(ladder[kind].length-1,skill[kind]>>1)?' selected':'')+'>'+(i+1)+'. '+t.name+'</option>').join('')+'</select></label>'
@@ -2576,27 +2609,26 @@ const ownWords=['Number patterns','Chance','Which part first?','Mystery numbers'
 let fresh={sums:[],words:[],ideas:[]},stocking=false,stocked=0
 try{fresh={...fresh,...JSON.parse(localStorage.pawsFresh||'{}')}}catch{}
 function saveFresh(){try{localStorage.pawsFresh=JSON.stringify(fresh)}catch{}}
-// The number topics coming up if the next answers are right.
+// The number topics that could come up in the next few questions.
 function upcoming(){
  const list=ladder.sums,last=list.length*2-1,step=skill.sums
- if(step>=last-1)return shuffle(list.slice(-7)).slice(0,4).map(t=>[t,1+Math.max(0,step-last)])
- return list.slice(step>>1,(step>>1)+5).map((t,i)=>[t,i?0:step&1])
+ if(step>=last)return shuffle(list.slice(-7)).slice(0,4).map(t=>[t,1+step-last])
+ return list.slice(step>>1,(step>>1)+9).filter(t=>!ownWords.includes(t.name)).slice(0,6).map((t,i)=>[t,i||isNew(t)?0:step&1])
 }
+const take=(kind,at)=>{const q=fresh[kind].splice(at,1)[0];saveFresh();return {...q,fresh:true,hinted:false,help:0,ideas:0,done:''}}
+// A Claude story for one of these number topics, if there is one.
+function storyFor(kind,names){
+ const at=tutor.on&&kind==='sums'?fresh.sums.findIndex(q=>names.includes(q.topic)&&q.step>=skill.sums-8):-1
+ return at<0?null:take(kind,at)
+}
+// Ideas come from Claude whenever there are any, and so does every other word question.
 function freshQuestion(kind){
- if(!tutor.on)return null
- let at=0
- if(kind==='sums'){
-  const step=skill.sums,last=ladder.sums.length*2-1,name=ladder.sums[step>>1]?.name
-  at=fresh.sums.findIndex(q=>step>=last?q.step>=last-1:q.topic===name&&q.step>=step-1)
- }else if(kind==='words'){
-  // Every other word question is a new puzzle, once the child reads whole sentences.
+ if(kind==='sums'||!tutor.on)return null
+ if(kind==='words'){
   game.wordTurns=(game.wordTurns||0)+1
   if(skill.words<6||game.wordTurns%2===0)return null
  }
- const q=fresh[kind][at]
- if(!q)return null
- fresh[kind].splice(at,1);saveFresh()
- return {...q,fresh:true,hinted:false,help:0,ideas:0,done:''}
+ return fresh[kind].length?take(kind,0):null
 }
 const digits=t=>(String(t).match(/\d+/g)||[]).sort().join()
 const parsed=text=>{try{return JSON.parse(text.slice(text.search(/[[{]/),Math.max(text.lastIndexOf(']'),text.lastIndexOf('}'))+1))}catch{return null}}
@@ -2628,8 +2660,8 @@ async function restock(){
  if(!low)return
  stocking=true;stocked=Date.now()
  try{
-  // Whatever is no longer near the child's level makes room.
-  if(next.length)fresh.sums=fresh.sums.filter(q=>next.some(([t])=>t.name===q.topic)).slice(-4)
+  // Unused stories wait for the next game's climb.
+  fresh.sums=fresh.sums.slice(-12)
   const sums=next.filter(([t])=>!fresh.sums.some(q=>q.topic===t.name)).map(([t,s])=>({kind:'sums',topic:t.name,step:ladder.sums.indexOf(t)*2+s,said:'',...t.make(s)}))
   const kinds=practice.words&&skill.words>5&&fresh.words.length<2?shuffle([...puzzleKinds]).slice(0,4):[],ideas=practice.ideas&&fresh.ideas.length<2?3:0
   const got=parsed(await consult(writePrompt(sums,kinds,ideas,skill.words>13?'some interesting':'easy'),true))
@@ -2741,7 +2773,7 @@ function guide(tab=0){
 function grownUps(){
  return `<div class="rules"><p><b>At the table</b> · Sit across the long edges in landscape, the child at the top. Shield your side or ask the other player to look away before revealing cards. Tap Hide when finished. A shared screen can’t block someone’s view.</p>
  <p><b>Playing alone</b> · Pick 1, 2 or 3 cats on the first screen, then Easy, Medium or Hard. The cats sit across the top and the child plays from the bottom, right way up, with no time limits. Pink means the child’s turn to tap. Blue means a cat is thinking. Easy cats play few cards, forget what they saw and mostly bother each other. Hard cats remember, plan and say Nope. They never look at hidden cards at any level. When a cat goes boom it is out, and the round ends when one player is left or the child is out. With three or more players Reverse changes direction, and cards that need someone to land on ask who. The speaker button reads cards aloud without the headphone check, since nobody else is playing.</p>
- <p><b>Challenges</b> · A gold Challenge button appears on each of the child’s turns until they draw, playing alone or with you. It is never required. Number challenges climb from adding to missing numbers, patterns, equal groups, sharing, fractions, times tables, chance, puzzles and hundreds. Word challenges climb from card names to rhymes, missing letters, opposites, sentences, short stories, word building and logic. A new idea always starts with a worked example. The speaker button reads the question in words, and Hint shows and reads some help without costing anything. They get one answer. If it’s right, they pick one of three strong cards. If it’s wrong, they see the right answer and go straight to drawing, with a new challenge next turn. With two people, only the child should look at the prize. Prizes are extra cards, now and then a Defuse, and can be played straight away or saved. Every right answer without a hint moves up a step, and each one after that in a row goes straight to the next idea. It follows the answers, not how many cards the child holds. Past the last number topic, the numbers keep growing. Two misses in a row move back a step. Each new game starts one step lower to warm up. To move the child up or down yourself, use Number level and Word level in Settings on the home screen. Turn either kind off in Settings or Pause, or both to hide the button. Words light up as they are read, on voices that support it, and tapping a single word reads just that word.</p>
+ <p><b>Challenges</b> · A gold Challenge button appears on each of the child’s turns until they draw, playing alone or with you. It is never required. Number challenges climb from adding to missing numbers, patterns, equal groups, sharing, fractions, times tables, chance, puzzles and hundreds. Word challenges climb from card names to rhymes, missing letters, opposites, sentences, short stories, word building and logic. A new idea always starts with a worked example. The speaker button reads the question in words, and Hint shows and reads some help without costing anything. They get one answer. If it’s right, they pick one of three strong cards. If it’s wrong, they see the right answer and go straight to drawing, with a new challenge next turn. With two people, only the child should look at the prize. Prizes are extra cards, now and then a Defuse, and can be played straight away or saved. The level moves every turn within a game. Each right answer without a hint makes both number and word questions harder, by a bigger jump each time in a row. A miss makes that kind easier, and a hint holds it steady. The same sort of question never comes twice in a row. A new game opens a little below where the last one ended, then climbs again. It follows the answers, not how many cards the child holds. Past the last number topic, the numbers keep growing. To move the child up or down yourself, use Number level and Word level in Settings on the home screen. Turn either kind off in Settings or Pause, or both to hide the button. Words light up as they are read, on voices that support it, and tapping a single word reads just that word.</p>
  <p><b>Imagine</b> · Some challenges have no wrong answer. The child says three ideas out loud and taps a paw for each. Ask “what else?” and “tell me more” rather than judging the ideas.</p>
  <p><b>Cat nap</b> · A quiet screen with slow breathing, in for four and out for six. It’s on the home screen and in the pause menu, and it’s never a prize or a punishment.</p>
  <p><b>Claude tutor</b> · Off unless you switch it on in Settings, and only offered when the game runs as a Claude artifact. Claude writes fresh number stories, reading puzzles and ideas a few at a time, then solves each one again without seeing the answer. Any that don’t match are thrown away. When the built-in hints aren’t enough, More help asks for one small nudge at a time, and after a miss Claude explains it in a sentence or two. The game still sets the numbers and checks the answers. It uses Haiku, the smallest Claude model, on your own Claude account, up to 60 short requests a day. Only questions and the child’s choice are sent, never a name. Claude can make mistakes, so stay nearby.</p>
