@@ -49,7 +49,7 @@ with sync_playwright() as p:
     tap('.corner')
     assert js('!playing')
     tap('aside .hear')
-    tap('.handtop button')
+    tap('.handtop .berry')
     assert js("phase==='board' && !playing")
     js("game.deck=['skip','mix','no','see','safe','attack'];look(1,'alter5')")
     assert not page.locator('.hear,.watch,.dialog [data-face]').count()
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     tap('.helper .gold')
     tap('.dialog .gold')
     assert js('game.deck')==before
-    js('draw()')
+    js("peek(1,'skip',board)")
     assert not page.locator('.hear,.watch').count()
     tap('.dialog .gold')
     tap('.dialog .hear')

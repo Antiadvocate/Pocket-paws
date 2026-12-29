@@ -25,6 +25,10 @@
   ok(live.filter(k=>k==='bark').length===2)
   ok(game.deck.includes('impl')&&game.deck.includes('boom'))
  }
+ set(['attack'],['skip'],['see','mix','impl','boom']);use()
+ draw();ok(game.t===1&&game.left===1&&phase==='board'&&game.fresh[1]===1)
+ draw();ok(game.t===0&&game.fresh[1]===2)
+ openHand(1);ok(focusIndex===2&&game.fresh[1]===-1)
  set(['attack','no'],['attack','no'])
  play(0,[0]);chooseAction(1);chooseAction();chooseAction(1);chooseAction();chooseAction()
  ok(game.left===2);use();ok(game.left===4&&game.t===0)
@@ -40,7 +44,7 @@
  }
  set(['safe','streak'],[],['impl','boom']);draw();ok(game.up);put()
  ok(game.deck[0]==='impl');game.t=0;draw();ok(phase==='won'&&viewer===1)
- set(['streak','safe'],['favor'],['boom','impl']);draw();chooseAction();ok(game.hands[0].includes('boom'));use();pick(0);put()
+ set(['streak','safe'],['favor'],['boom','impl']);draw();ok(game.hands[0].includes('boom'));use();pick(0);put()
  ok(game.hands[1][0]==='streak'&&game.deck[0]==='boom'&&!game.hands[0].length)
  set(['bark'],['bark','safe']);use();ok(phase==='saved'&&game.hands[1].length===0&&game.deck.length===4)
  set(['bark','safe'],[]);use();ok(game.bark===0);game.hands[1].push('bark');game.t=1;use();ok(phase==='saved'&&viewer===0)

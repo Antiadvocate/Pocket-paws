@@ -21,23 +21,39 @@ with sync_playwright() as p:
     page.get_by_text('Deal cards').tap()
     assert page.locator('.zone .back').count()==16
     assert page.evaluate("game.deck.length===83")
-    page.locator('.active .controlsBtns button').first.tap()
+    page.locator('.active .handFan').first.tap()
     assert page.locator('.grid .card').count()==8
     page.locator('.grid .card').nth(2).tap()
     assert page.evaluate("focusIndex===2")
     page.get_by_text('Hide',exact=True).tap()
     assert not page.locator('.grid').count()
-    page.get_by_text('Draw',exact=True).tap()
-    page.get_by_text('Reveal',exact=True).tap()
-    page.locator('.dialog .row button').first.tap()
+    page.evaluate("game.t=1;game.deck.unshift('tower');board()")
+    page.locator('.active .drawAction').tap()
+    assert page.evaluate("phase==='board'&&game.t===0&&game.hands[1].at(-1)==='tower'")
+    assert page.locator('.board [data-face]').count()==0
+    page.locator('.waiting .handFan').tap()
+    assert page.evaluate("viewer===1&&focusIndex===8")
+    assert not page.locator('.hand .drawAction').count()
+    page.get_by_text('Hide',exact=True).tap()
+    page.locator('.active .handFan').tap()
+    page.evaluate("game.deck.unshift('see')")
+    page.locator('.hand .drawAction').tap()
+    assert page.evaluate("phase==='board'&&game.t===1")
     page.evaluate("""()=>{start();game.t=1;game.hands=[['no'],['alter5','attack']];board()}""")
-    for name in ['Show hand','Play card','Allow','Reveal']:
-        page.locator('.active .controlsBtns button').first.tap() if name=='Show hand' else page.get_by_text(name,exact=True).tap()
+    for name in ['Show hand','Play card','Reveal']:
+        page.locator('.active .handFan').first.tap() if name=='Show hand' else page.get_by_text(name,exact=True).tap()
     assert page.locator('.lineup .card').count()==5
     top=page.evaluate('game.deck[4]')
     page.locator('.lineup .card').last.tap()
     page.get_by_text('Done',exact=True).tap()
     assert page.evaluate('game.deck[0]')==top
+    page.evaluate("game.hands=[['no'],['attack']];game.t=1;board();play(1,[0])")
+    page.locator('.interrupt').tap()
+    assert page.evaluate("viewer===0&&phase==='check'&&show")
+    page.get_by_text('Nope!',exact=True).tap()
+    assert page.evaluate("viewer===1&&phase==='reply'")
+    page.wait_for_function("phase==='board'",timeout=9000)
+    assert page.evaluate("game.t===1&&game.left===1")
     page.evaluate(Path('tests.js').read_text())
     for w,h in [(1024,660),(1180,820),(1366,1024),(1024,768),(820,1180)]:
         page.set_viewport_size({'width':w,'height':h})

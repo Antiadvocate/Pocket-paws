@@ -175,3 +175,70 @@ aside .card{--w:min(23vw,30vh)}
  .beat .scene .prop-boom{animation-name:boomPop}
  @keyframes boomPop{0%,20%,100%{transform:none}6%{transform:scale(1.18) rotate(-10deg);box-shadow:0 0 14px #e7471a}9%,14%{transform:rotate(8deg)}11%{transform:rotate(-9deg)}}
 }
+
+/* The same bright rim always sits against the edge of the person acting. */
+.board{grid-template-rows:29% 42% 29%}
+.zone{border-radius:30px;border:4px solid transparent}
+.zone.active{background:linear-gradient(0deg,#115250,#186458ef);border-color:#ffed74;box-shadow:0 0 24px 5px #fff698, inset 0 -9px #ffe16c,inset 0 0 24px #afffac73}
+.zone.waiting{background:#371b3acf;border:3px solid #5a2e49;box-shadow:inset 0 0 24px #29143099}
+.zone.waiting .controls{opacity:.64;filter:saturate(.45)}
+.controls{display:grid;grid-template-columns:29% 42% 23%;gap:1vw;padding:0 1vw}
+.zone .profile,.zone .controlsBtns{width:100%;max-width:none;justify-content:center}
+.zone .profile{flex-direction:row;text-align:left;text-shadow:none;gap:1.2vw}
+.zone .avatar{width:min(13vh,9vw);flex:none}
+.active .avatar{border-color:#fff8cf;box-shadow:0 0 0 4px #41dc96,0 0 24px #63ffac}
+.identity small{display:block;font-size:clamp(14px,2.2vh,24px);color:#fff6b9;margin-bottom:3px}
+.profile .identity strong{font-weight:1000;font-size:clamp(22px,3vw,46px);letter-spacing:-.05em;white-space:nowrap}
+.identity .turns{display:flex;align-items:center;gap:4px;color:#ffdd58;margin-top:6px}
+.turns svg{width:2.8vh}
+.zone .handFan{justify-self:center;width:100%;height:20vh}
+.handFan em{display:flex;align-items:center;gap:7px;bottom:-.6vh;white-space:nowrap;font-size:clamp(14px,2vh,23px)}
+.active .handFan em{background:#fff3ca;color:#3d1937;border:2px solid #4a1d34}
+.zone .controlsBtns{align-items:center}
+.drawAction{display:flex;align-items:center;justify-content:center;gap:.35em;background:linear-gradient(#fff28a,#ffbd36);color:#452041;box-shadow:0 5px 0 #ad5724,inset 0 3px #fff8bd}
+.zone .controlsBtns .drawAction{padding:1.9vh 2.4vw;font-size:clamp(20px,3.5vh,38px);border-radius:22px}
+.drawAction .cue{margin:0}.drawAction .glyph{width:1.35em;height:1.35em}
+.sleep{font-size:clamp(28px,5vh,56px);font-weight:950;transform:rotate(-16deg);letter-spacing:.06em;color:#f5dfff}
+.middle{position:relative}
+.tableMenu,.event{position:absolute}
+.tableMenu{left:3vw;font-size:25px;padding:6px 14px}
+.event{right:3vw;background:#471f3bea;padding:12px 18px;border-radius:19px;display:grid;gap:4px;width:21vw;color:var(--cream);font-size:clamp(14px,2.25vh,24px)}
+.event small{color:#ffdb79}
+.empty svg{width:45%;opacity:.48}
+.flying{position:fixed;pointer-events:none;z-index:3}
+.flying .card{--w:var(--width)}
+.zone .tags{bottom:auto;top:-13px;max-width:84%;font-size:clamp(12px,1.8vh,18px);line-height:1.22;box-shadow:0 2px 6px #381c3755}
+.grid{position:relative}
+.who{display:inline-flex;gap:12px;align-items:center;text-align:left;font-size:clamp(18px,3vh,32px);font-weight:950;line-height:1.1}
+.who .avatar{width:clamp(44px,7vh,72px);padding:2px;border:3px solid #fff495;box-shadow:0 0 0 3px #26be87;background:white;flex:none}
+.hand,.screen{border-bottom:9px solid #ffed74;box-shadow:inset 0 -8px #33bd87,0 2px 15px #fff68d8a;border-radius:24px}
+.handtop .drawAction{margin-left:auto}
+.handtop p:empty{display:none}
+.screen{background:linear-gradient(0deg,#12544ae6,transparent 24%);padding:14px 0 20px}
+.dialog{gap:1.4vh;padding-block:2vh}
+.dialog .who{background:#146755;padding:3px 22px 3px 5px;border-radius:50px;color:#fff8c3}
+.screen.responding{background:linear-gradient(0deg,#70253aa6,transparent 24%);border-color:#fec8c0;box-shadow:inset 0 -8px #ce304a}
+.responding .who{background:#81354e;color:#fff8de}
+.responding .avatar{box-shadow:none;border-color:#ffb2af}
+.reply .row{flex-direction:column;width:100%}
+.reply .card{--w:min(24vw,24vh)}
+.interrupt{font-size:clamp(17px,2.6vh,26px);display:flex;align-items:center;gap:12px;padding:7px 20px}
+.interrupt span{font-size:1.45em}
+.track{height:10px;width:min(44vw,320px);border-radius:8px;background:#1d0c21;overflow:hidden}
+.timeLeft{height:100%;background:#ffd863;transform-origin:left}
+@media(orientation:portrait){
+ .zone .profile{flex-direction:column;text-align:center}
+ .profile .identity strong{font-size:clamp(16px,3.4vw,32px)}
+ .zone .controlsBtns .drawAction{padding:13px 12px;flex-direction:column}
+ .controls{grid-template-columns:24% 46% 24%}
+ .zone .avatar{width:13vw}
+ .event{right:0;padding:10px;width:21vw}
+ .handtop{gap:7px}
+ .who{font-size:19px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .active .avatar,.dialog .avatar{animation:hello .75s ease-out}
+ .active .handFan em{animation:beckon 2.3s 2 ease-in-out}
+ @keyframes hello{0%{transform:scale(.8)}40%{transform:scale(1.15) rotate(9deg)}70%{transform:rotate(-8deg)}}
+ @keyframes beckon{12%,33%{transform:translateY(-6px)}0%,22%,44%,100%{transform:none}}
+}

@@ -34,7 +34,7 @@ function start(){
  if(all)deck.push('impl')
  shuffle(deck)
  game={deck,hands,mode,stash,t:randomIndex(hands),left:1,attacked:false,last:null,
-  log:'First turn',up:false,tower:-1,bark:-1,blind:[false,false],take:[false,false],marks:[[],[]]}
+  fresh:[-1,-1],log:'First turn',up:false,tower:-1,bark:-1,blind:[false,false],take:[false,false],marks:[[],[]]}
  board()
  animateDeal()
 }
@@ -53,12 +53,14 @@ function win(loser,k){
 }
 function takeCard(p,i){
  let g=game
+ if(g.fresh[p]===i)g.fresh[p]=-1
+ else if(g.fresh[p]>i)g.fresh[p]--
  g.marks[p]=g.marks[p].filter(n=>n!==i).map(n=>n>i?n-1:n)
  return g.hands[p].splice(i,1)[0]
 }
 function discard(p,i){return game.last=takeCard(p,i)}
-function ask(type,p,heading,hint,body,actions,privateView=false){
- phase=type;viewer=p;show=!privateView;task={heading,hint,body,actions,privateView}
+function ask(type,p,heading,hint,body,actions,privateView=false,opened=false){
+ phase=type;viewer=p;show=opened||!privateView;task={heading,hint,body,actions,privateView}
  selected=[];focusIndex=-1;render()
 }
 function peek(p,k,next,heading='Your new card'){
@@ -98,7 +100,7 @@ function checkProtection(p,next){
  }
  next()
 }
-function receive(p,k,next,heading){
+function receive(p,k,next,heading,autoDraw=false){
  let g=game,h=g.hands[p]
  if(k==='impl'){
   if(g.up)return explode(p,k,next)
@@ -106,7 +108,13 @@ function receive(p,k,next,heading){
   return insert(p,k,'Put it back face up',next)
  }
  if(k==='boom'&&!h.includes('streak'))return explode(p,k,next)
- h.push(k);peek(p,k,next,heading)
+ h.push(k)
+ if(autoDraw){
+  g.fresh[p]=h.length-1
+  next()
+  return animateDraw(p)
+ }
+ peek(p,k,next,heading)
 }
 function draw(bottom=false){
  let g=game,p=g.t,k=bottom?g.deck.pop():g.deck.shift()
@@ -116,7 +124,7 @@ function draw(bottom=false){
   return peek(p,k,()=>receive(1-p,k,()=>finish(),'Your intercepted card'),'Pass this draw to '+names[1-p])
  }
  if(k!=='boom'||g.hands[p].includes('streak'))g.blind[p]=false
- receive(p,k,()=>finish(),'Your draw')
+ receive(p,k,()=>finish(),'Your draw',true)
 }
 function transfer(p,i){
  let k=takeCard(1-p,i)
@@ -220,7 +228,7 @@ function reply(p,k,actor=1-p,blocked=false){
   if(g.blind[actor])return ask('blindReply',actor,'Sleepy Spell','Try one random card. Anything except Nope is lost.',()=>card(null),
    h.length?[['Try blind',counter],['Pass',confirm]]:[['Pass',confirm]])
   ask('check',actor,h.includes('no')?'Play a Nope?':'No Nope in hand',label,()=>card(h.includes('no')?'no':null),
-   h.includes('no')?[['Nope!',counter],['Pass',confirm]]:[['Continue',confirm]],true)
+   h.includes('no')?[['Nope!',counter],['Pass',confirm]]:[['Continue',confirm]],true,true)
  }
  ask('reply',actor,blocked?'Blocked by Nope':label,blocked?'Another Nope restores '+label+'.':k==='pair'?'Steal one random card.':k==='trio'?'Ask for a specific card.':rule(k),
  ()=>card(g.last),[[blocked?'Let it stop':'Allow',confirm],['Check Nope',response]])
