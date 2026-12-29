@@ -60,5 +60,6 @@
  set(['curse'],['safe'],['boom','impl']);use();ok(game.blind[1]);game.t=1;drawAndWait();put();ok(!game.blind[1])
  set(['curse'],['skip']);use();game.t=1;openHand(1);chooseAction();chooseAction();ok(game.t===0&&game.blind[1])
  set([],['now']);use(1);ok(viewer===1&&phase==='future');chooseAction();ok(game.t===0)
+ set(['swap'],[],['c1','c2','impl']);use();ok(game.deck.join()==='impl,c2,c1'&&game.log===title('swap'))
  set(['streak','boom','bomb'],[],['impl','c1']);play(0,[2]);chooseAction();ok(game.deck.length===2&&game.deck.includes('impl')&&!game.deck.includes('boom'))
 }

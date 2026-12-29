@@ -126,7 +126,7 @@ function turnBanner(){
  if(bannerFor===p)return
  bannerFor=p
  document.querySelector('.banner')?.remove()
- if(!motionOK())return
+ if(!motionOK()||bot(p))return
  const el=document.createElement('div')
  el.className='banner'+seat(p)
  el.innerHTML='<div>'+face(p)+'<b>'+(p?names[p]+'’s turn!':'Your turn!')+'</b></div>'

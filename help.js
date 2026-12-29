@@ -33,7 +33,7 @@ const tips={
  share:['Change the next 3. Then they look too.','They change the next 3. Then you look.']
 }
 families.forEach((_,i)=>tips['c'+i]=['Match two to steal a card!'])
-const tip=(k,theirs=false)=>tips[k][theirs?1:0]||tips[k][0]
+const tip=(k,theirs=false)=>k==='rev'&&game?.solo&&alive().length>2?'End one turn. Go the other way!':tips[k][theirs?1:0]||tips[k][0]
 // Each scene uses sample cards only. "me" and "them" are the two table avatars.
 const stories={
  boom:[['boom 💥','Oh no! An exploding kitten!'],['safe 🛡️','A Defuse saves you.'],['boom ↘ pile','Hide the kitten back in the pile.']],
@@ -47,7 +47,7 @@ const stories={
  impl:[['impl ↘ pile','The first time, put it back.'],['👀 impl','Leave the picture showing.'],['impl 💥 🚫','Draw it picture up and you lose. Nothing can stop it.']],
  wild:[['wild ✨','I can match any ordinary cat.'],['wild c2','Pick the other cat to make a pair.'],['back ➡️ me','Steal a surprise card.']],
  rev:[['me 🔄 them','With just two players, this is a Skip.'],['🚫 back','Don’t draw.'],['me ⏭️','Finish one turn.']],
- target:[['me 👈 👉 them','Pick either player.'],['1️⃣ 2️⃣','They take two turns.'],['➕ 2️⃣','Add those to any attack turns left.']],
+ target:[['me 👈 👉 them','Pick a player.'],['1️⃣ 2️⃣','They take two turns.'],['➕ 2️⃣','Add those to any attack turns left.']],
  bottom:[['pile','Leave the top card alone.'],['⬇️ back','Take the very bottom one.'],['me 🏁','That finishes one turn.']],
  alter:[['👀 3️⃣','Peek at the next three.'],['c0 boom c2','Tap a card to move it to the front.'],['c2 c0 boom','Put them back in your new order.']],
  streak:[['me streak','Keep this speedy cat.'],['streak 🛡️ boom','It lets you hold one Exploding Kitten.'],['streak ➡️ them 💥','If you lose this cat, the kitten goes boom!']],
@@ -174,7 +174,7 @@ function settings(){
  <div class="row"><button id="again" class="plain" onclick="newGame(this)">${controlIcon('New game')}New game</button>${btn('Home','menu()','plain')}</div></div>`:''}
  <div class="list">
  <button id="effects" role="switch" aria-checked="${soundOn}" onclick="toggleEffects(this)">${icon('hear')}<span>Sounds</span><i class="switch"></i></button>
- <button id="audioSetup" onclick="setupAudio()">${icon('phones')}<span>Headphones</span><em>${voice?'On':'Off'}</em>${icon('next')}</button>
+ ${playingNow&&game.solo?'':`<button id="audioSetup" onclick="setupAudio()">${icon('phones')}<span>Headphones</span><em>${voice?'On':'Off'}</em>${icon('next')}</button>`}
  ${playingNow?'':`<button onclick="closeHelp();guide()">${icon('ask')}<span>How to play</span>${icon('next')}</button>`}
  </div></div>`)
 }
@@ -211,20 +211,25 @@ function setupAudio(){
   })
  }
 }
+// With another person at the table, speech waits for the headphone check. A child
+// playing alone has nobody to hide cards from, so it plays straight away.
+const alone=()=>!!game?.solo&&phase!=='menu'
 function listen(k,button){
  if(playing?.button===button){stopTalking();return}
- if(!voice){
-  // A tap during a round cannot enable speech or play audio through speakers.
-  movie(k)
-  helper.querySelector('.hear').outerHTML='<span class="silentNote">'+icon('phones')+' Turn on Headphones in Settings</span>'
-  return
+ const silent=note=>{
+  voice=null;movie(k)
+  helper.querySelector('.hear')?.remove()
+  helper.querySelector('footer .go').insertAdjacentHTML('beforebegin','<span class="silentNote">'+icon('phones')+' '+note+'</span>')
  }
- const v=synth?.getVoices().find(x=>x.localService&&x.voiceURI===voice.voiceURI&&x.lang===voice.lang)
- say(spoken(k),v,button,null,()=>{voice=null;listen(k,button);helper.querySelector('.silentNote').textContent='No voice played. Try the headphone test again.'})
+ const chosen=voice||alone()&&localEnglish()
+ // A tap during a shared round cannot enable speech or play audio through speakers.
+ if(!chosen)return silent(alone()?'No voice on this iPad':'Turn on Headphones in Settings')
+ const v=synth?.getVoices().find(x=>x.localService&&x.voiceURI===chosen.voiceURI&&x.lang===chosen.lang)
+ say(spoken(k),v,button,null,()=>silent(alone()?'No voice played':'No voice played. Try the headphone test again.'))
 }
 function tile(token,p){
  if(token==='me'||token==='them'){
-  const who=token==='me'?p:1-p
+  const who=token==='me'?p:game?.solo?(p?0:rivals(0)[0]??1):1-p
   return '<span class="actor '+(token==='me'?'self':'')+'">'+face(who)+'<b>'+names[who]+'</b></span>'
  }
  if(token==='back'||token==='pile')return '<span class="prop '+token+'Tile">'+paw+'</span>'
@@ -233,17 +238,18 @@ function tile(token,p){
  return '<span class="'+(count?'count':'sign')+'">'+(count?count[1]:token)+'</span>'
 }
 function movie(k,p=phase==='menu'?0:viewer){
+ const beats=k==='rev'&&alone()&&alive().length>2?[['me 🔄 them','Now the turns go the other way.'],...stories.rev.slice(1)]:stories[k]
  panel(p,`<div class="theater"><header>${card(k)}<h2>${title(k)}</h2>${closeButton()}</header>
- <div class="story">${stories[k].map(([tokens,line],i)=>'<div class="beat" style="--step:'+i+'"><div class="scene">'+tokens.split(' ').map(x=>tile(x,p)).join('')+'</div><p>'+line+'</p></div>').join('')}</div>
+ <div class="story">${beats.map(([tokens,line],i)=>'<div class="beat" style="--step:'+i+'"><div class="scene">'+tokens.split(' ').map(x=>tile(x,p)).join('')+'</div><p>'+line+'</p></div>').join('')}</div>
  <footer><button class="plain round" aria-label="Replay" onclick="movie('${k}',${p})">${icon('repeat')}</button>
- ${p===1?soundButton(k):''}
+ ${p===1||alone()&&localEnglish()?soundButton(k):''}
  <button class="go big" onclick="closeHelp()">${icon('done')} Got it</button></footer></div>`)
 }
 function soundButton(k){
  return `<button type="button" class="hear round" aria-label="Read ${title(k)} aloud" onclick="listen('${k}',this)">${icon('hear')}</button>`
 }
 function helpButtons(k){
- return `<div class="assist"><button class="watch round" aria-label="Watch ${title(k)}" onclick="movie('${k}')">${icon('movie')}</button>${viewer===1&&voice?soundButton(k):''}</div>`
+ return `<div class="assist"><button class="watch round" aria-label="Watch ${title(k)}" onclick="movie('${k}')">${icon('movie')}</button>${(alone()?localEnglish():viewer===1&&voice)?soundButton(k):''}</div>`
 }
 function addCardHelp(){
  for(const face of app.querySelectorAll('.peekFace>.card[data-face],.dialog .body .card[data-face]')){

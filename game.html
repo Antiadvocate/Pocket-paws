@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Pocket Paws</title><meta name="claude:search" content="A colourful two-player cat card game for one iPad, played from opposite sides of the screen. Pick a deck, play action cards, draw to finish a turn and avoid the exploding kitten. Pixel-art cats on playing cards over a slow, dotted paint background, with large clear words and a separate colour for each player’s turn."><meta name="theme-color" content="#1c2b3d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pocket Paws"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
+<title>Pocket Paws</title><meta name="claude:search" content="A colourful cat card game for one iPad. Two people play from opposite sides of the screen, or a child plays alone against one to three computer cats on Easy, Medium or Hard. Pick a deck, play action cards, draw to finish a turn and avoid the exploding kitten. Pixel-art cats on playing cards over a slow, dotted paint background, with large clear words and a separate colour for each player’s turn."><meta name="theme-color" content="#1c2b3d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pocket Paws"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
 <style>GAME_STYLE</style></head><body data-mood="menu"><canvas id="swirl" aria-hidden="true"></canvas><main id="app"></main><script>
 const db=CARD_DATA,app=document.querySelector('#app'),names=['You','Child']
 const captions=['I landed butter-side up!','One small step for a kitten.','Caught red-pawed!','I grew this hat myself.','Forecast calls for naps.']
@@ -25,17 +25,32 @@ const paw=(()=>{
  return '<svg viewBox="0 0 12 10" fill="currentColor" shape-rendering="crispEdges"><path d="'+rows.flatMap((r,y)=>[...r].map((c,x)=>c==='#'?'M'+x+' '+y+'h1v1h-1z':'')).join('')+'"/></svg>'
 })()
 function btn(title,fn,cl=''){return `<button class="${cl}" onclick="${fn}">${controlIcon(title)}${title}</button>`}
+// Cats to play against, or none for two people, and how clever they are.
+let foes=0,level=0,soloWins=0
 let score=[0,0],mode=3,offline='Checking offline access…',game=null
-try{score=JSON.parse(localStorage.pawsScore||'[0,0]');mode=Number(localStorage.pawsMode??3)}catch{}
+try{score=JSON.parse(localStorage.pawsScore||'[0,0]');mode=Number(localStorage.pawsMode??3)
+ foes=Number(localStorage.pawsFoes||0);level=Number(localStorage.pawsLevel||0);soloWins=Number(localStorage.pawsSolo||0)}catch{}
+if(![0,1,2,3].includes(foes))foes=0
+if(![0,1,2].includes(level))level=0
+soloWins||=0
 if(!(mode>=0&&mode<=3))mode=3
 // Safari may reload a tab in the background, so the round is kept between plays.
 function saveRound(){try{game?localStorage.pawsRound=JSON.stringify(game):localStorage.removeItem('pawsRound')}catch{}}
 try{
  const saved=JSON.parse(localStorage.pawsRound||'null')
- if(saved?.deck?.length&&saved.hands?.length===2&&[...saved.deck,...saved.hands.flat()].every(k=>db[k]))game=saved
+ if(saved?.deck?.length&&saved.hands?.length>=2&&saved.hands.length<=4&&(saved.solo||saved.hands.length===2)&&[...saved.deck,...saved.hands.flat()].every(k=>db[k])){
+  // Rounds saved before cats could play have no seats or directions.
+  if(!saved.out)Object.assign(saved,{solo:false,level:0,out:[false,false],dir:1,mind:[[],[]],plays:0,take:saved.take.map((t,p)=>t&&2-p)})
+  game=saved
+ }
 }catch{}
-function scores(){return `<div class="score" aria-label="You ${score[0]}, Child ${score[1]}">${face(0)}<b>${score[0]}</b><i>${paw}</i><b>${score[1]}</b>${face(1)}</div>`}
+function seatNames(){names.splice(0,names.length,...(game?.solo?cast:['You','Child']))}
+function scores(solo=foes>0){
+ if(solo)return `<div class="score" aria-label="${soloWins} wins against the cats">${face(0,'c2')}<i>${paw}</i><b>${soloWins}</b></div>`
+ return `<div class="score" aria-label="You ${score[0]}, Child ${score[1]}">${face(0,'c1')}<b>${score[0]}</b><i>${paw}</i><b>${score[1]}</b>${face(1,'c2')}</div>`
+}
 GAME_TABLE
+GAME_BOTS
 GAME_LOGIC
 GAME_UI
 GAME_HELP
@@ -58,6 +73,7 @@ function guide(tab=0){
 }
 function grownUps(){
  return `<div class="rules"><p><b>At the table</b> · Sit across the long edges in landscape, the child at the top. Shield your side or ask the other player to look away before revealing cards. Tap Hide when finished. A shared screen can’t block someone’s view.</p>
+ <p><b>Playing alone</b> · Pick 1, 2 or 3 cats on the first screen, then Easy, Medium or Hard. The cats sit across the top and the child plays from the bottom, right way up, with no time limits. Pink means the child’s turn to tap. Blue means a cat is thinking. Easy cats play few cards, forget what they saw and mostly bother each other. Hard cats remember, plan and say Nope. They never look at hidden cards at any level. When a cat goes boom it is out, and the round ends when one player is left or the child is out. With three or more players Reverse changes direction, and cards that need someone to land on ask who. The speaker button reads cards aloud without the headphone check, since nobody else is playing.</p>
  <p><b>Whose turn?</b> · The whole table changes colour. Blue is yours and pink is the child’s. The same goes for prompts, so the colour always shows who should tap. Tap your fan of cards to look at your hand, or tap the paw deck in the middle to draw and finish. Look away while your rival draws. The new card faces the drawer. Yours tucks itself away after a few seconds, or hold it to look longer. The child’s waits for a tap. Help pauses the timer. The new card stays selected in your hand. Tap your dimmed fan if you need a peek between turns.</p>
  <p><b>Nope?</b> · When a card is played, the other player taps OK to let it happen or the red Nope? button to check for a Nope. The child is never timed. Your own OK button drains and lets the card through after six seconds, but it pauses while you watch card help.</p>
  <p><b>Listen for your turn</b> · A rising music box means the child plays. Two low wooden notes mean you play. The Sounds switch in Settings or Pause controls effects separately from spoken hints. Both use your iPad’s current audio output.</p>
@@ -84,6 +100,7 @@ function filterRows(){
 }
 function offlineLabel(s){offline=s;let el=document.querySelector('#offline');if(el)el.textContent=s}
 document.addEventListener('gesturestart',e=>e.preventDefault())
+seatNames()
 startSwirl()
 menu()
 async function goOffline(){

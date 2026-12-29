@@ -12,7 +12,7 @@ with open('public/counts.csv','w',encoding='utf-8-sig') as f:
  for n,c,r in cards.values():w.writerow([n,c[0],*c,r])
  w.writerow(['Total',56,*totals])
 page=Path('game.html').read_text().replace('CARD_DATA',json.dumps(cards,ensure_ascii=False))
-for token,source in [('GAME_LOGIC','play.js'),('GAME_UI','ui.js'),('GAME_TABLE','table.js'),('GAME_SOUND','sound.js'),('GAME_HELP','help.js'),('GAME_STYLE','style.css')]:
+for token,source in [('GAME_LOGIC','play.js'),('GAME_BOTS','bots.js'),('GAME_UI','ui.js'),('GAME_TABLE','table.js'),('GAME_SOUND','sound.js'),('GAME_HELP','help.js'),('GAME_STYLE','style.css')]:
  page=page.replace(token,Path(source).read_text())
 for name in ['pixelify','andika']:
  page=page.replace('FONT_'+name.upper(),base64.b64encode(Path('fonts/'+name+'.woff2').read_bytes()).decode())

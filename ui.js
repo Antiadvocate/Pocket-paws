@@ -1,14 +1,16 @@
 let callbacks=[]
 function bind(fn){callbacks.push(fn);return 'callbacks['+(callbacks.length-1)+']()'}
 const action=(caption,fn,cl='')=>btn(caption,bind(fn),cl)
-const seat=p=>p?' flip':''
+// Two people face each other. A child alone sees everything the right way up.
+const seat=p=>p&&!game?.solo?' flip':''
 const artKeys=Object.keys(db).filter(k=>k!=='cats')
 function art(k){
  let i=artKeys.indexOf(k)
  return '<span class="art" style="background-position:'+((i%6)*20)+'% '+(Math.floor(i/6)*20)+'%"></span>'
 }
-function face(p){
- return '<span class="avatar" data-player="'+p+'">'+art(p?'c2':'c1')+'</span>'
+const portrait=p=>(game?.solo?['c2','c0','c3','c4']:['c1','c2'])[p]
+function face(p,k=portrait(p)){
+ return '<span class="avatar" data-cat="'+k+'">'+art(k)+'</span>'
 }
 // Like a playing card, the corner holds a number and a suit. The number says how
 // many turns or cards, and the suit says what kind of card it is.
@@ -27,17 +29,37 @@ function pickDeck(i){
  try{localStorage.pawsMode=i}catch{}
  menu()
 }
+function pickFoes(n){
+ foes=n
+ try{localStorage.pawsFoes=n}catch{}
+ menu()
+}
+function pickLevel(n){
+ level=n
+ try{localStorage.pawsLevel=n}catch{}
+ menu()
+}
+// Go back to the saved round, and show its players on the menu from then on.
+function resume(){
+ foes=game.solo?game.hands.length-1:0
+ board()
+}
+const levelNotes=['Gentle cats','Cats that plan ahead','Very clever cats']
 function menu(){
  closeHelp()
  phase='menu';show=false;app.scrollTop=0
  setMood('menu');document.body.dataset.deck=mode
  const letters=word=>[...word].map(c=>'<i>'+c+'</i>').join('')
- app.innerHTML=`<div class="menu">
+ app.innerHTML=`<div class="menu ${foes?'alone':''}">
  <button class="corner" id="gear" aria-label="Settings" onclick="settings()">${icon('gear')}</button>
  <h1 aria-label="Pocket Paws"><span>${letters('Pocket')}</span> <span>${letters('Paws')}</span></h1>
  <div class="decks" role="radiogroup" aria-label="Choose a deck">${deckNames.map((n,i)=>`<button role="radio" aria-checked="${mode===i}" class="deckBox ${mode===i?'chosen':''}" data-deck="${i}" onclick="pickDeck(${i})"><span class="lid">${art(deckFaces[i])}</span><b>${n}</b></button>`).join('')}</div>
  <p class="note">${deckNotes[mode]}</p>
- <div class="row">${game?btn('Continue','board()','go huge')+btn('New game','start()','plain huge'):btn('Play','start()','go huge')}</div>
+ <div class="setup">
+ <div class="choices" role="radiogroup" aria-label="Who is playing?">${['Together','1 cat','2 cats','3 cats'].map((n,i)=>`<button role="radio" aria-checked="${foes===i}" aria-label="${i?'Play alone against '+n:'Two people together'}" onclick="pickFoes(${i})"><span class="faces">${(i?['c0','c3','c4'].slice(0,i):['c1','c2']).map(k=>face(0,k)).join('')}</span>${n}</button>`).join('')}</div>
+ ${foes?`<div class="choices" role="radiogroup" aria-label="How clever are the cats?">${levels.map((n,i)=>`<button role="radio" aria-checked="${level===i}" aria-label="${n}. ${levelNotes[i]}" onclick="pickLevel(${i})"><span class="paws">${paw.repeat(i+1)}</span>${n}</button>`).join('')}</div>`:''}
+ </div>
+ <div class="row">${game?btn('Continue','resume()','go huge')+btn('New game','start()','plain huge'):btn('Play','start()','go huge')}</div>
  <footer>${scores()}<button class="plain" onclick="guide()">${icon('ask')}How to play</button></footer>
  <span id="offline">${offline}</span></div>`
 }
@@ -60,6 +82,18 @@ function zone(p){
  <button class="handFan" aria-label="${names[p]} · ${label}" onclick="openHand(${p})">${stack}<em>${on?icon('see')+label:h.length}</em></button>
  ${charms(p)}</section>`
 }
+// A cat across the table: who it is, how many cards it holds, and what is in effect.
+function rival(p){
+ const g=game,n=g.hands[p].length,on=g.t===p,gone=g.out[p]
+ return `<section class="rival ${gone?'gone':on?'active':'waiting'}" aria-label="${names[p]} ${gone?'is out':on?'to play':'waiting'}, ${n} cards">
+ <span data-key="p${p}">${face(p)}</span><div class="identity"><strong>${names[p]}</strong>${gone?'<b class="outTag">Out</b>':on&&g.left>1?'<div class="turns" aria-label="'+g.left+' turns">'+paw.repeat(Math.min(5,g.left))+'<b>'+g.left+'</b></div>':`<div class="backs">${Array.from({length:Math.min(6,n)},()=>card(null)).join('')}<b>${n}</b></div>`}</div>
+ ${gone?'':charms(p)}</section>`
+}
+const rivalRow=()=>'<div class="rivals" aria-label="Turns go '+(game.dir<0?'right to left':'left to right')+'">'+game.hands.slice(1).map((_,i)=>rival(i+1)).join(wayRound())+'</div>'
+// Arrows between the cats show which way the turns go.
+function wayRound(){
+ return alive().length>2?'<span class="way'+(game.dir<0?' back':'')+'">'+icon('next')+'</span>':''
+}
 function deckButton(enabled=true){
  const up=game.up&&game.deck[0]==='impl',n=game.deck.length
  const inside='<span class="stack" data-key="deck">'+card(up?'impl':null)+'<em>'+n+'</em></span>'
@@ -68,13 +102,17 @@ function deckButton(enabled=true){
 }
 function playedPile(tap=true){
  const k=game.last
- return '<div class="pile"><span class="stack" data-key="pile">'+(k?card(k,tap?'movie(game.last,game.t)':''):'<div class="empty">'+paw+'</div>')+'</span></div>'
+ return '<div class="pile"><span class="stack" data-key="pile">'+(k?card(k,tap?'movie(game.last,'+(game.solo?0:game.t)+')':''):'<div class="empty">'+paw+'</div>')+'</span></div>'
 }
 function pauseButton(){
  return '<button class="corner pause" aria-label="Pause" onclick="settings()">'+icon('pause')+'</button>'
 }
 function table(){
  const g=game
+ if(g.solo)return `<div class="board solo ${phase==='wait'?'busy':''}">${rivalRow()}
+ <div class="middle">${pauseButton()}
+ <div class="piles">${deckButton(!g.t&&phase!=='wait')}${playedPile()}<p class="log" role="status">${g.log}</p></div>
+ </div>${zone(0)}</div>`
  return `<div class="board">${zone(1)}
  <div class="middle">${pauseButton()}
  <div class="piles${seat(g.t)}">${deckButton()}${playedPile()}<p class="log" role="status">${g.log}</p></div>
@@ -82,6 +120,7 @@ function table(){
 }
 
 function openHand(p){
+ if(phase==='wait')return
  if(game.blind[p]){
   let actions=[['Back',board]]
   if(game.t===p&&game.hands[p].length)actions.unshift(['Try a mystery card',()=>play(p,[randomIndex(game.hands[p])],true)])
@@ -95,6 +134,7 @@ function openHand(p){
  app.querySelector('.tableHand').classList.add('opening')
 }
 function choose(p,heading,hint,onPick){
+ if(bot(p))return onPick(game.blind[p]?randomIndex(game.hands[p]):spare(p))
  if(game.blind[p])return ask('chooseBlind',p,heading,'You’re asleep, so it’s a surprise.',()=>card(null),
  [['Pick one',()=>onPick(randomIndex(game.hands[p]))]])
  ask('choose',p,heading,hint,null,[],true)
@@ -143,7 +183,7 @@ function hand(){
  const leave=choice?'show=false;render()':'board()'
  const buttons=options.map((o,n)=>action(o.label,o.run,n?'extra':'go')).join('')||(k?'<button class="rest" disabled>'+restLabel(k)+'</button>':'')
  return `<section class="tableHand${seat(viewer)} ${active||choice?'':'offturn'}" style="--n:${Math.max(2,count)}">
-  <div class="farSeat"><span data-key="p${other}">${face(other)}</span><div class="backs">${Array.from({length:Math.min(8,g.hands[other].length)},()=>card(null)).join('')}</div><b>${g.hands[other].length}</b></div>
+  ${g.solo?'<div class="farSeat upright">'+rivals(0).sort().map(q=>'<span data-key="p'+q+'">'+face(q)+'</span><b>'+g.hands[q].length+'</b>').join('')+'</div>':`<div class="farSeat"><span data-key="p${other}">${face(other)}</span><div class="backs">${Array.from({length:Math.min(8,g.hands[other].length)},()=>card(null)).join('')}</div><b>${g.hands[other].length}</b></div>`}
   <div class="playSurface" data-label="Drop to play">${deckButton(active&&!choice)}${playedPile(false)}</div>
   <div class="tipRow">${choice?'<h2>'+task.heading+'</h2>':''}<aside class="tip">${k?'<div><b>'+title(k).replace(' (Curse)','')+'</b><p>'+(choice?task.hint:tip(k))+'</p></div>'+helpButtons(k):'<div><b>No cards</b><p>Draw one!</p></div>'}</aside></div>
   <div class="spread">${faces}</div>
@@ -191,7 +231,7 @@ function wireFan(){
  }
  belt.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId)return
-  const d=drag,dy=(e.clientY-d.y)*(viewer?1:-1)
+  const d=drag,dy=(e.clientY-d.y)*(seat(viewer)?1:-1)
   if(!d.copy){
    const dx=Math.abs(e.clientX-d.x)
    if(!fits&&dx>12&&dx>dy*1.6){suppress=true;cancelDrag();return}
@@ -228,7 +268,7 @@ function wireFan(){
 // Pause while the app is in the background or a child is using card help.
 let responseFrame=0
 function showResponse(){
- if(viewer)return
+ if(kid(viewer))return
  const current=task,bar=app.querySelector('.timeLeft')
  let last=performance.now(),remaining=6000
  function tick(now){
@@ -246,7 +286,8 @@ function showResponse(){
 const timed=(label,fn)=>'<button class="go timed" onclick="'+bind(fn)+'"><i class="timeLeft"></i><span>'+controlIcon(label)+label+'</span></button>'
 function dialogActions(locked,reveal,saved){
  if(locked)return action(saved?'Hide it':'Look',reveal,'go')
- if(phase==='reply')return (viewer?action('OK',task.actions[0][1],'go'):timed('OK',task.actions[0][1]))+action('Nope?',task.actions[1][1],'stop interrupt')
+ if(phase==='reply')return (kid(viewer)?action('OK',task.actions[0][1],'go'):timed('OK',task.actions[0][1]))+task.actions.slice(1).map(([name,fn])=>action(name,fn,'stop interrupt')).join('')
+ if(phase==='victim')return task.actions.map(([name,fn])=>action(name,fn,'plain')).join('')
  return task.actions.map(([name,fn],i)=>action(name,fn,name==='Nope!'?'stop':i?'plain':'go')).join('')
 }
 // The drawer keeps the turn until the picture is safely face down.
@@ -283,7 +324,7 @@ function revealDraw(p,k,next){
  face.onpointercancel=face.onlostpointercapture=()=>{held=false}
  face.onclick=e=>{if(e.detail===0)tuck()}
  app.querySelector('.drawView .bar button').onclick=tuck
- if(p)return
+ if(kid(p))return
  function tick(now){
   if(task!==current||returning)return
   if(!held&&!helper&&!playing&&!document.hidden){
@@ -298,18 +339,19 @@ function revealDraw(p,k,next){
 }
 // Everyone hears about an explosion, but a Streaking Kitten keeps it secret.
 function danger(){
+ if(phase==='bang')return true
  if(phase!=='drawPeek')return false
- return task.k==='impl'&&game.up||task.k==='boom'&&!game.hands[viewer].includes('streak')
+ return task.k==='impl'&&game.up||task.k==='boom'&&!guarded(viewer)
 }
 // The table stays in view behind every prompt, but can't be tapped.
-const backdrop=()=>table().replace('class="board"','class="board" inert')
+const backdrop=()=>table().replace('class="board','inert class="board')
 function drawView(){
  const bang=danger()
  app.innerHTML=backdrop()+`<div class="screen drawView${seat(viewer)} ${bang?'bang':''}">
   <h2>${bang?'Boom!':'New card!'}</h2>
   <div class="peekFace">${card(task.k,'void 0')}</div>
   <p>${!bang?tip(task.k):task.k==='impl'?'Nothing can stop it!':game.hands[viewer].includes('safe')?'Use your Defuse!':'Oh no! No Defuse!'}</p>
-  <div class="bar">${viewer?action('OK',()=>{},'go'):timed('OK',()=>{})}</div>
+  <div class="bar">${kid(viewer)?action('OK',()=>{},'go'):timed('OK',()=>{})}</div>
  </div>`
  addCardHelp()
  const face=app.querySelector('.peekFace .card')
@@ -325,8 +367,9 @@ function render(){
  if(phase!=='board')document.querySelector('.banner')?.remove()
  callbacks=[];app.scrollTop=0
  document.body.dataset.deck=game.mode
- setMood(phase==='won'?'win':danger()?'boom':viewer?'child':'you')
- if(phase==='board')app.innerHTML=table()
+ const mine=game.solo?!(bot(game.t)&&['board','wait'].includes(phase)):viewer
+ setMood(phase==='won'&&!(game.solo&&game.out[0])?'win':danger()?'boom':mine?'child':'you')
+ if(phase==='board'||phase==='wait')app.innerHTML=table()
  else if(phase==='drawPeek')drawView()
  else if(phase==='hand'||(phase==='choose'&&show)){app.innerHTML=hand();wireFan()}
  else prompt()
@@ -339,20 +382,21 @@ function prompt(){
  const actions=dialogActions(locked,reveal,saved),fresh=shownTask!==task
  shownTask=task
  app.innerHTML=(phase==='won'?'':backdrop())+`<div class="screen${seat(viewer)} ${phase} ${fresh?'fresh':''}"><div class="dialog ${phase} ${locked?'locked':'visible'} ${saved?'rescued':''}">
- ${locked||['reply','check','target','blind','blindReply','peek'].includes(phase)?cue(viewer):''}
+ ${locked||['reply','check','target','blind','blindReply','peek'].includes(phase)?cue(task.who):''}
  <h2>${task.heading}</h2>
  <div class="body">${saved?card('safe'):locked?card(null):task.body()}</div>
- <p>${saved?'Now hide the kitten. No peeking!':locked?'Only you can look!':task.hint}</p>
+ <p>${saved?game.solo?'Now hide the kitten!':'Now hide the kitten. No peeking!':locked?'Only you can look!':task.hint}</p>
  <div class="bar">${actions}</div></div></div>`
  if(!locked)addCardHelp()
  if(phase==='reply')showResponse()
- if(fresh&&phase==='won')confetti(['#ffd23f','#ff5d8f','#3ecf8e','#4aa8ff','#fff'],70)
+ if(fresh&&phase==='won'&&!(game.solo&&game.out[0]))confetti(['#ffd23f','#ff5d8f','#3ecf8e','#4aa8ff','#fff'],70)
  if(fresh&&saved)confetti(['#3ecf8e','#bdf7d4','#ffd23f'],30)
 }
-function winner(p,k){
- return '<div class="winner"><svg class="crown" viewBox="0 0 60 42" aria-hidden="true"><path d="M6 37 3 11l14 10L30 4l13 17 14-10-3 26z" fill="#ffcf2e" stroke="#241531" stroke-width="4" stroke-linejoin="round"/></svg>'+face(p)+'<div class="fallen">'+card(k)+'</div></div>'+scores()
+function winner(list,k){
+ return '<div class="winner'+(list.length>1?' many':'')+'"><svg class="crown" viewBox="0 0 60 42" aria-hidden="true"><path d="M6 37 3 11l14 10L30 4l13 17 14-10-3 26z" fill="#ffcf2e" stroke="#241531" stroke-width="4" stroke-linejoin="round"/></svg>'+list.map(p=>face(p)).join('')+'<div class="fallen">'+card(k)+'</div></div>'+scores(!!game.solo)
 }
 function hideSecrets(){
+ if(game?.solo&&phase!=='menu')return stopTalking()
  resetVoice()
  if(phase==='drawPeek')return task.complete()
  if(phase==='hand')board()
@@ -364,7 +408,7 @@ function animateDeal(){
  if(!motionOK()||!Element.prototype.animate)return
  const pile=app.querySelector('.drawStack .card').getBoundingClientRect()
  for(const [side,zone] of [...app.querySelectorAll('.zone')].entries()){
-  const sign=side?1:-1
+  const sign=zone.classList.contains('flip')?-1:1
   for(const [i,face] of [...zone.querySelectorAll('.handFan .card')].entries()){
    const end=face.getBoundingClientRect()
    const angle=parseFloat(face.parentElement.style.getPropertyValue('--a'))*Math.PI/180

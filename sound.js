@@ -39,7 +39,7 @@ function fx(id,delay=0,speed=1,volume=1){
  }catch{/* Sound availability must never block a move. */}
 }
 function turnCue(delay=.24){
- fx(game.t?'child':'yours',delay)
+ fx(kid(game.t)?'child':'yours',delay,1,bot(game.t)?.35:1)
 }
 function shuffleSound(){
  fx('shuffle')
