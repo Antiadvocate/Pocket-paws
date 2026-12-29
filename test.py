@@ -174,6 +174,16 @@ with sync_playwright() as p:
         js("steal(game.t,'trio')")
         page.locator('.requestFan [data-face=safe]').tap()
         assert js("document.querySelector('#want').value==='safe'")
+    # A round survives Safari reloading the tab, and a finished one does not.
+    js("start()")
+    before=js("JSON.stringify(game)")
+    page.reload()
+    page.add_style_tag(content='*,*::before,*::after{animation-iteration-count:1!important}')
+    assert js("JSON.stringify(game)")==before
+    page.get_by_text('Continue',exact=True).tap()
+    assert js("phase==='board'")
+    js("win(0,'boom')")
+    assert js("!localStorage.pawsRound")
     # Matching cards lift together and one button plays the pair.
     js("start();game.t=0;game.hands=[['c1','skip','c1'],['safe']];board();openHand(0);focusCard(0)")
     assert page.locator('.slot .match').count()==1 and page.locator('.slot .pick').count()==1

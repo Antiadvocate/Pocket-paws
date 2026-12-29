@@ -40,7 +40,7 @@ function start(){
  animateDeal();shuffleSound();turnCue(.8)
 }
 function board(){
- phase='board';show=false;task=null;viewer=game.t;selected=[];focusIndex=-1;render();turnBanner()
+ phase='board';show=false;task=null;viewer=game.t;selected=[];focusIndex=-1;render();turnBanner();saveRound()
 }
 function finish(all=false){
  if(all||--game.left===0){game.left=1;game.attacked=false;game.t=1-game.t}
@@ -50,7 +50,7 @@ function finish(all=false){
 function win(loser,k){
  fx('pop',.16,.92);fx('pop',.49,1.42,.55)
  let p=1-loser;score[p]++
- try{localStorage.pawsScore=JSON.stringify(score)}catch{}
+ try{localStorage.pawsScore=JSON.stringify(score);localStorage.removeItem('pawsRound')}catch{}
  ask('won',p,names[p]+(p?' wins!':' win!'),'',()=>winner(p,k),
   [['Play again',start],['Home',()=>{game=null;menu()}]])
 }

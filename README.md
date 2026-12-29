@@ -16,6 +16,8 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory public
 
 Open [the game](http://127.0.0.1:3000/) on the same computer. For offline iPad play, serve `public/` over HTTPS, open it in Safari, and add it to the Home Screen. Launch it once online and wait for **Ready offline** before disconnecting.
 
+The round in progress is saved after each play, so **Continue** brings it back if Safari reloads the page.
+
 ## Make changes
 
 - Edit `cards.txt` and `play.js` for card data and rules.
