@@ -1,8 +1,8 @@
 # Pocket Paws
 
-A two-player card game for one iPad. Sit across from each other in landscape. The whole table turns blue on your turn and pink on Eli’s, so the colour shows who should tap. Tap your fan to see your hand, tap a card to lift it, then tap **Play**. Matching cards lift together. You can also drag a card onto the table. Tap **Draw** to finish. Hold the new card to look longer or tap it to hide it.
+A two-player card game for one iPad. Sit across from each other in landscape. The whole table turns blue on your turn and pink on the child’s, so the colour shows who should tap. Tap your fan to see your hand, tap a card to lift it, then tap **Play**. Matching cards lift together. You can also drag a card onto the table. Tap **Draw** to finish. Hold the new card to look longer or tap it to hide it.
 
-The other player needs to look away during private peeks. Card colours show what kind of card it is, and the yellow movie button shows a silent explanation. For spoken hints, connect headphones and test the greeting under **Eli’s headphones** in Settings or Pause. Tap the green check only if the greeting stays in the headphones. Speech uses a local English voice when available.
+The other player needs to look away during private peeks. The colour, small picture and number in a card’s corner show what it does, and the yellow movie button shows a silent explanation. For spoken hints, connect headphones and test the greeting under **Headphones** in Settings or Pause. Tap the green check only if the greeting stays in the headphones. Speech uses a local English voice when available.
 
 See the [family table guide](Pocket-Paws-guide.pdf) for deck counts and rules.
 
@@ -25,8 +25,9 @@ The round in progress is saved after each play, so **Continue** brings it back i
 - Edit `table.js` for the moving background and card motion. It respects Reduce Motion.
 - Edit `help.js` for the one-line card tips, picture demos, settings and speech. Sound effects live in `effects/` and play through `sound.js`.
 - Run `python3 build.py` to regenerate `public/index.html` and `public/counts.csv` using the Python standard library. Bundle those outputs with source changes. Increment the cache version in `public/worker.js` when releasing changed assets.
-- The source art is in `art/`. After changing `art/friends.png`, install Pillow, NumPy and SciPy and run `python3 cutout.py`.
-- The fonts in `fonts/` are Lilita One and Fredoka, both under the SIL Open Font License.
+- The cats were drawn with an AI image model as four sheets in `art/`. After changing them, install Pillow, NumPy and SciPy and run `python3 cutout.py`. Earlier art is in `art/old/`.
+- To change the sounds, edit `sounds.py` and run it with NumPy and ffmpeg installed. Card recordings are by Kenney (CC0).
+- The fonts in `fonts/` are Pixelify Sans and Andika, a typeface made for beginning readers. Both are under the SIL Open Font License.
 - To regenerate the PDF, install ReportLab and run `python3 printguide.py`.
 
 ## Test

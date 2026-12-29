@@ -44,8 +44,12 @@ with sync_playwright() as p:
     page.locator('button.drawStack').tap()
     assert page.evaluate("phase==='drawPeek'&&game.t===1&&viewer===1")
     assert page.locator('.drawView.flip .peekFace [data-face=tower]').is_visible()
-    page.screenshot(path='/tmp/eli-draw.png')
-    page.wait_for_function("phase==='board'",timeout=7000)
+    page.screenshot(path='/tmp/child-draw.png')
+    # The child is never timed, so the card waits for a tap.
+    page.wait_for_timeout(4800)
+    assert page.evaluate("phase==='drawPeek'") and not page.locator('.timed').count()
+    page.get_by_text('OK',exact=True).tap()
+    page.wait_for_function("phase==='board'",timeout=2000)
     assert page.evaluate("phase==='board'&&game.t===0&&game.hands[1].at(-1)==='tower'")
     assert page.locator('.board [data-face]').count()==0
     page.locator('.waiting .handFan').tap()
@@ -70,7 +74,7 @@ with sync_playwright() as p:
     for name in ['Show hand','Play','Look']:
         page.locator('.active .handFan').first.tap() if name=='Show hand' else page.get_by_text(name,exact=True).tap()
     assert page.locator('.lineup .card').count()==5
-    assert page.evaluate("document.body.dataset.mood==='eli'")
+    assert page.evaluate("document.body.dataset.mood==='child'")
     top=page.evaluate('game.deck[4]')
     page.locator('.lineup .card').last.tap()
     page.get_by_text('Done',exact=True).tap()
@@ -80,19 +84,26 @@ with sync_playwright() as p:
     assert page.evaluate("viewer===0&&phase==='check'&&show")
     page.get_by_text('Nope!',exact=True).tap()
     assert page.evaluate("viewer===1&&phase==='reply'")
-    page.wait_for_function("phase==='board'",timeout=9000)
+    page.wait_for_timeout(6500)
+    assert page.evaluate("phase==='reply'") and not page.locator('.timed').count()
+    page.get_by_text('OK',exact=True).tap()
+    page.wait_for_function("phase==='board'",timeout=2000)
     assert page.evaluate("game.t===1&&game.left===1")
+    # The adult's side still answers for itself after a few seconds.
+    page.evaluate("game.hands=[['no'],['attack']];game.t=1;game.left=1;board();play(1,[0])")
+    page.wait_for_function("phase==='board'",timeout=9000)
+    assert page.evaluate("game.t===0&&game.left===2")
     page.evaluate(Path('tests.js').read_text())
     page.set_default_timeout(4000)
     js=page.evaluate
     # Check sound enabled from an actual screen tap, and render the embedded clips.
-    assert js("ctx?.state==='running' && Object.keys(clips).length===5")
+    assert js("ctx?.state==='running' && Object.keys(clips).length===13")
     assert js("""async()=>{
         silence()
         const real=ctx, results=[]
         try{
           for(const name of Object.keys(clips)){
-            ctx=new OfflineAudioContext(1,48000,24000)
+            ctx=new OfflineAudioContext(1,64000,32000)
             fx(name)
             const frames=(await ctx.startRendering()).getChannelData(0)
             results.push(frames.some(n=>Math.abs(n)>.08))
@@ -190,7 +201,7 @@ with sync_playwright() as p:
     page.get_by_text('Steal',exact=True).tap()
     assert js("phase==='reply'&&game.hands[0].join()==='skip'")
     # OK lets a card happen without waiting for the clock.
-    page.locator('.timed').tap()
+    page.get_by_text('OK',exact=True).tap()
     assert js("phase==='peek'&&!show")
     page.get_by_text('Look',exact=True).tap()
     page.get_by_text('OK',exact=True).tap()

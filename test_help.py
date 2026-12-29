@@ -1,4 +1,4 @@
-"""Exercise Eli's helper offline with a deterministic local speech provider."""
+"""Exercise the child's helper offline with a deterministic local speech provider."""
 from playwright.sync_api import sync_playwright
 import os
 

@@ -1,11 +1,11 @@
 // The living tabletop: a slow painted swirl that takes the colour of whoever
 // is acting, plus the small movements that make cards feel like objects.
 const moods={
- menu:['#2b1a5e','#6a35c9','#e0457b'],
- you:['#141d5c','#2c4bc4','#3f8bf2'],
- eli:['#5c1038','#b8265f','#f0587d'],
- boom:['#4a0d12','#d9371c','#ffab2e'],
- win:['#7a3a06','#e8901a','#ffd64a']
+ menu:['#1c2b3d','#8c3440','#2b6796'],
+ you:['#15263f','#1f4a75','#2f6f9c'],
+ child:['#3a1a33','#7a3353','#a5506a'],
+ boom:['#3d1c14','#9c401d','#d98a2e'],
+ win:['#4a3a12','#96741f','#cfa23a']
 }
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)
 let mood='menu',paint=null
@@ -28,17 +28,20 @@ function startSwirl(){
  gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'))
  gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`precision highp float;
  uniform vec2 size;uniform float time;uniform vec3 low,mid,high;
+ float weave(vec2 q){q=floor(mod(q,4.));vec2 h=floor(q/2.),l=mod(q,2.);return (4.*mod(2.*l.x+3.*l.y,4.)+mod(2.*h.x+3.*h.y,4.)+.5)/16.;}
  void main(){
   vec2 p=(gl_FragCoord.xy-.5*size)/min(size.x,size.y);
-  float d=length(p),turn=2.6*exp(-1.3*d)+time*.035;
+  float d=length(p),turn=2.6*exp(-1.3*d)+time*.018;
   p=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*p*3.4;
   for(int i=0;i<5;i++){
    float n=float(i);
-   p+=vec2(cos(p.y*1.25+time*.19+n*1.7),sin(p.x*1.15-time*.15+n*1.3))*.62;
+   p+=vec2(cos(p.y*1.25+time*.1+n*1.7),sin(p.x*1.15-time*.08+n*1.3))*.62;
   }
   float a=.5+.5*sin(p.x*1.1+p.y*.6),b=.5+.5*cos(p.y*1.2-p.x*.4);
-  vec3 c=mix(low,mid,smoothstep(.4,.6,a));
-  c=mix(c,high,smoothstep(.72,.82,b)*.6);
+  // Ordered dots in place of a blur, the way old game screens mixed paint.
+  float dot=weave(gl_FragCoord.xy);
+  vec3 c=mix(low,mid,step(dot,smoothstep(.36,.64,a)));
+  c=mix(c,high,step(dot,smoothstep(.7,.86,b))*.55);
   c*=1.-.42*smoothstep(.25,1.05,d);
   gl_FragColor=vec4(c,1.);
  }`))
@@ -52,9 +55,10 @@ function startSwirl(){
  const at=name=>gl.getUniformLocation(program,name)
  const uniforms={size:at('size'),time:at('time'),tones:['low','mid','high'].map(at)}
  const tones=moods[mood].map(rgb)
- // A quarter-size picture is plenty for soft paint and keeps the iPad cool.
+ // Big square pixels suit the art and keep the iPad cool.
  function fit(){
-  canvas.width=Math.max(1,innerWidth>>2);canvas.height=Math.max(1,innerHeight>>2)
+  const dot=Math.max(3,Math.round(Math.min(innerWidth,innerHeight)/190))
+  canvas.width=Math.ceil(innerWidth/dot);canvas.height=Math.ceil(innerHeight/dot)
   gl.viewport(0,0,canvas.width,canvas.height)
  }
  function frame(seconds,ease){
@@ -102,7 +106,7 @@ function glide(spots){
  }
 }
 function shake(){
- if(motionOK())app.animate([[0,0],[-14,8],[12,-10],[-10,-6],[8,7],[-4,3],[0,0]].map(([x,y])=>({transform:`translate(${x}px,${y}px)`})),{duration:460})
+ if(motionOK())app.animate([[0,0],[-5,3],[5,-3],[-3,2],[0,0]].map(([x,y])=>({transform:`translate(${x}px,${y}px)`})),{duration:300})
 }
 function confetti(tones,count=48){
  if(!motionOK())return
@@ -125,7 +129,7 @@ function turnBanner(){
  if(!motionOK())return
  const el=document.createElement('div')
  el.className='banner'+seat(p)
- el.innerHTML='<div>'+face(p)+'<b>'+(p?'Eli’s turn!':'Your turn!')+'</b></div>'
+ el.innerHTML='<div>'+face(p)+'<b>'+(p?names[p]+'’s turn!':'Your turn!')+'</b></div>'
  el.setAttribute('aria-hidden','true')
  document.body.append(el)
  setTimeout(()=>el.remove(),1250)

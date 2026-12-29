@@ -89,6 +89,11 @@ const symbols={
  see:'<path d="M1 12q11-15 22 0-11 15-22 0z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
  close:'<path d="M5 5l14 14M19 5 5 19"/>',
  repeat:'<path d="M20 9a8 8 0 1 0 0 6M20 3v6h-6"/>',
+ shield:'<path d="M12 2l8 3v6c0 5-3 9-8 11-5-2-8-6-8-11V5z" fill="currentColor"/>',
+ bolt:'<path d="M14 2 5 13h6l-2 9 10-12h-6z" fill="currentColor"/>',
+ jump:'<path d="m4 5 7 7-7 7M12 5l7 7-7 7" stroke-width="4"/>',
+ swirl:'<path d="M4 8h12M12 4l4 4-4 4M20 16H8m4-4-4 4 4 4" stroke-width="3.200"/>',
+ alert:'<path d="M12 4v9M12 19v.1" stroke-width="5"/>',
  pause:'<path d="M8 5v14M16 5v14" stroke-width="4.5"/>',
  gear:'<circle cx="12" cy="12" r="4"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l2.800 2.800m8.400 8.400L19 19M19 5l-2.800 2.800M7.800 16.200 5 19" stroke-width="3"/>',
  ask:'<path d="M8 8a4.500 4.500 0 1 1 6 4.200q-2 .8-2 3" stroke-width="3.200"/><path d="M12 20v.1" stroke-width="4"/>',
@@ -169,7 +174,7 @@ function settings(){
  <div class="row"><button id="again" class="plain" onclick="newGame(this)">${controlIcon('New game')}New game</button>${btn('Home','menu()','plain')}</div></div>`:''}
  <div class="list">
  <button id="effects" role="switch" aria-checked="${soundOn}" onclick="toggleEffects(this)">${icon('hear')}<span>Sounds</span><i class="switch"></i></button>
- <button id="audioSetup" onclick="setupAudio()">${icon('phones')}<span>Eli’s headphones</span><em>${voice?'On':'Off'}</em>${icon('next')}</button>
+ <button id="audioSetup" onclick="setupAudio()">${icon('phones')}<span>Headphones</span><em>${voice?'On':'Off'}</em>${icon('next')}</button>
  ${playingNow?'':`<button onclick="closeHelp();guide()">${icon('ask')}<span>How to play</span>${icon('next')}</button>`}
  </div></div>`)
 }
@@ -186,21 +191,21 @@ function closeButton(){
 function setupAudio(){
  const p=game&&phase!=='menu'?viewer:0
  resetVoice()
- panel(p,`<div class="sheet soundSettings"><header><h2>Eli’s headphones</h2>${closeButton()}</header>
- <p>Eli can hear what a card does. Connect headphones first so the iPad speaker doesn’t give it away.</p>
+ panel(p,`<div class="sheet soundSettings"><header><h2>Headphones</h2>${closeButton()}</header>
+ <p>The child can hear what a card does. Connect headphones first so the iPad speaker doesn’t give it away.</p>
  <button id="tryVoice" class="draw big">${icon('hear')} Play greeting</button>
- <p id="testResult" role="status">Then tap the green check if only Eli heard it.</p>
- <button id="verified" class="go big" hidden>${icon('done')} Only Eli heard it</button></div>`)
+ <p id="testResult" role="status">Then tap the green check if only the child heard it.</p>
+ <button id="verified" class="go big" hidden>${icon('done')} Only the child heard it</button></div>`)
  const test=helper.querySelector('#tryVoice'),yes=helper.querySelector('#verified'),note=helper.querySelector('#testResult')
  test.onclick=()=>{
   yes.hidden=true;yes.onclick=null
   if(playing){stopTalking();note.textContent='Tap Play greeting to try again.';return}
   const v=localEnglish()
   // Some iPads play speech without firing the end event. Confirm by touch.
-  note.textContent='Did it play in Eli’s headphones and nowhere else?'
+  note.textContent='Did it play in the headphones and nowhere else?'
   yes.hidden=false
   yes.onclick=()=>{voice=v;settings()}
-  say('Hello, Eli! If only you can hear me, tap the big green check mark.',v,test,null,()=>{
+  say('Hello! If only you can hear me, tap the big green check mark.',v,test,null,()=>{
    yes.hidden=true;yes.onclick=null
    note.textContent='Couldn’t finish the greeting. Try again, or use the movie button for silent help.'
   })
@@ -211,7 +216,7 @@ function listen(k,button){
  if(!voice){
   // A tap during a round cannot enable speech or play audio through speakers.
   movie(k)
-  helper.querySelector('.hear').outerHTML='<span class="silentNote">'+icon('phones')+' Turn on Eli’s headphones in Settings</span>'
+  helper.querySelector('.hear').outerHTML='<span class="silentNote">'+icon('phones')+' Turn on Headphones in Settings</span>'
   return
  }
  const v=synth?.getVoices().find(x=>x.localService&&x.voiceURI===voice.voiceURI&&x.lang===voice.lang)
@@ -224,7 +229,8 @@ function tile(token,p){
  }
  if(token==='back'||token==='pile')return '<span class="prop '+token+'Tile">'+paw+'</span>'
  if(artKeys.includes(token))return '<span class="prop prop-'+token+'">'+art(token)+'</span>'
- return '<span class="sign">'+token+'</span>'
+ const count=token.match(/^(\d)\uFE0F?\u20E3$/)
+ return '<span class="'+(count?'count':'sign')+'">'+(count?count[1]:token)+'</span>'
 }
 function movie(k,p=phase==='menu'?0:viewer){
  panel(p,`<div class="theater"><header>${card(k)}<h2>${title(k)}</h2>${closeButton()}</header>
@@ -234,7 +240,7 @@ function movie(k,p=phase==='menu'?0:viewer){
  <button class="go big" onclick="closeHelp()">${icon('done')} Got it</button></footer></div>`)
 }
 function soundButton(k){
- return `<button type="button" class="hear round" aria-label="Read ${title(k)} to Eli" onclick="listen('${k}',this)">${icon('hear')}</button>`
+ return `<button type="button" class="hear round" aria-label="Read ${title(k)} aloud" onclick="listen('${k}',this)">${icon('hear')}</button>`
 }
 function helpButtons(k){
  return `<div class="assist"><button class="watch round" aria-label="Watch ${title(k)}" onclick="movie('${k}')">${icon('movie')}</button>${viewer===1&&voice?soundButton(k):''}</div>`

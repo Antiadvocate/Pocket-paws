@@ -14,12 +14,12 @@ with open('public/counts.csv','w',encoding='utf-8-sig') as f:
 page=Path('game.html').read_text().replace('CARD_DATA',json.dumps(cards,ensure_ascii=False))
 for token,source in [('GAME_LOGIC','play.js'),('GAME_UI','ui.js'),('GAME_TABLE','table.js'),('GAME_SOUND','sound.js'),('GAME_HELP','help.js'),('GAME_STYLE','style.css')]:
  page=page.replace(token,Path(source).read_text())
-for name in ['lilita','fredoka']:
+for name in ['pixelify','andika']:
  page=page.replace('FONT_'+name.upper(),base64.b64encode(Path('fonts/'+name+'.woff2').read_bytes()).decode())
 effects={}
 for path in sorted(Path('effects').glob('*.wav')):
  with wave.open(str(path)) as sample:
-  assert (sample.getframerate(),sample.getsampwidth(),sample.getnchannels())==(24000,2,1)
+  assert (sample.getframerate(),sample.getsampwidth(),sample.getnchannels())==(32000,2,1)
   effects[path.stem]=base64.b64encode(sample.readframes(sample.getnframes())).decode()
-assert set(effects)=={'kit','knock','shuffle','pop','flick'}
+assert set(effects)=={'tick','lift','draw','place','shuffle','yours','child','nope','grab','peek','boom','saved','win'}
 Path('public/index.html').write_text(page.replace('SOUND_DATA',json.dumps(effects)))

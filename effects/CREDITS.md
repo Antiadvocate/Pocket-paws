@@ -1,0 +1,1 @@
+The recordings in `source/` are from [Casino Audio](https://kenney.nl/assets/casino-audio) by Kenney, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). `sounds.py` builds the finished effects from them.

@@ -10,12 +10,14 @@ function art(k){
 function face(p){
  return '<span class="avatar" data-player="'+p+'">'+art(p?'c2':'c1')+'</span>'
 }
-// The number in a name is part of the effect, so it gets its own big badge.
+// Like a playing card, the corner holds a number and a suit. The number says how
+// many turns or cards, and the suit says what kind of card it is.
+const suitMark=k=>family(k).id==='cat'?paw:icon(family(k).mark)
 function card(k,click='',picked=false,match=false){
  let tag=click?'button':'div'
  const name=k&&title(k).replace(' (Curse)',''),times=k&&name.match(/×(\d)/)?.[1]
  const words=k&&name.replace(/ ×\d/,'')
- return `<${tag} class="card ${k?family(k).id:'back'} ${picked?'pick':match?'match':''}" ${k?'style="--c:'+family(k).tone+'" data-face="'+k+'"':''} aria-label="${k?name:'Hidden card'}" ${click?'onclick="'+click+'"':''}>${k?'<span class="paint"><b class="'+(words.length>17?'long':'')+'">'+words+'</b>'+art(k)+(times?'<i class="times">×'+times+'</i>':'')+'</span>':paw}</${tag}>`
+ return `<${tag} class="card ${k?family(k).id:'back'} ${picked?'pick':match?'match':''}" ${k?'style="--c:'+family(k).tone+'" data-face="'+k+'"':''} aria-label="${k?name:'Hidden card'}" ${click?'onclick="'+click+'"':''}>${k?'<span class="paint"><i class="index">'+(times||'')+suitMark(k)+'</i>'+art(k)+'<b class="'+(words.length>17?'long':'')+'">'+words+'</b></span>':paw}</${tag}>`
 }
 const deckNames=['Quick','Classic','Mix','All In']
 const deckFaces=['skip','boom','mix','tower']
@@ -100,7 +102,7 @@ function choose(p,heading,hint,onPick){
 }
 function focusCard(i,center=false){
  const belt=app.querySelector('.spread'),x=belt.scrollLeft
- if(focusIndex!==i)fx('flick',0,1.45,.4)
+ if(focusIndex!==i)fx('lift')
  focusIndex=i;render()
  const next=app.querySelector('.spread')
  next.scrollLeft=x
@@ -222,10 +224,11 @@ function wireFan(){
  belt.onpointercancel=belt.onlostpointercapture=cancelDrag
 }
 
-// Give both hands the same response window, regardless of who holds a Nope.
+// The clock never says who holds a Nope. The child gets all the time they need.
 // Pause while the app is in the background or a child is using card help.
 let responseFrame=0
 function showResponse(){
+ if(viewer)return
  const current=task,bar=app.querySelector('.timeLeft')
  let last=performance.now(),remaining=6000
  function tick(now){
@@ -243,7 +246,7 @@ function showResponse(){
 const timed=(label,fn)=>'<button class="go timed" onclick="'+bind(fn)+'"><i class="timeLeft"></i><span>'+controlIcon(label)+label+'</span></button>'
 function dialogActions(locked,reveal,saved){
  if(locked)return action(saved?'Hide it':'Look',reveal,'go')
- if(phase==='reply')return timed('OK',task.actions[0][1])+action('Nope?',task.actions[1][1],'stop interrupt')
+ if(phase==='reply')return (viewer?action('OK',task.actions[0][1],'go'):timed('OK',task.actions[0][1]))+action('Nope?',task.actions[1][1],'stop interrupt')
  return task.actions.map(([name,fn],i)=>action(name,fn,name==='Nope!'?'stop':i?'plain':'go')).join('')
 }
 // The drawer keeps the turn until the picture is safely face down.
@@ -258,7 +261,7 @@ function revealDraw(p,k,next){
   next()
  }}
  render()
- if(danger()){fx('pop',.05,.55);shake()}
+ if(danger()){fx('boom');shake()}
  const face=app.querySelector('.peekFace .card'),bar=app.querySelector('.drawView .timeLeft')
  function tuck(){
   if(returning||task!==current)return
@@ -279,7 +282,8 @@ function revealDraw(p,k,next){
  }
  face.onpointercancel=face.onlostpointercapture=()=>{held=false}
  face.onclick=e=>{if(e.detail===0)tuck()}
- app.querySelector('.drawView .timed').onclick=tuck
+ app.querySelector('.drawView .bar button').onclick=tuck
+ if(p)return
  function tick(now){
   if(task!==current||returning)return
   if(!held&&!helper&&!playing&&!document.hidden){
@@ -304,8 +308,8 @@ function drawView(){
  app.innerHTML=backdrop()+`<div class="screen drawView${seat(viewer)} ${bang?'bang':''}">
   <h2>${bang?'Boom!':'New card!'}</h2>
   <div class="peekFace">${card(task.k,'void 0')}</div>
-  <p>${!bang?tip(task.k):task.k==='impl'?'Nothing can stop it!':game.hands[viewer].includes('safe')?'Quick, use your Defuse!':'Oh no! No Defuse!'}</p>
-  <div class="bar">${timed('OK',()=>{})}</div>
+  <p>${!bang?tip(task.k):task.k==='impl'?'Nothing can stop it!':game.hands[viewer].includes('safe')?'Use your Defuse!':'Oh no! No Defuse!'}</p>
+  <div class="bar">${viewer?action('OK',()=>{},'go'):timed('OK',()=>{})}</div>
  </div>`
  addCardHelp()
  const face=app.querySelector('.peekFace .card')
@@ -321,7 +325,7 @@ function render(){
  if(phase!=='board')document.querySelector('.banner')?.remove()
  callbacks=[];app.scrollTop=0
  document.body.dataset.deck=game.mode
- setMood(phase==='won'?'win':danger()?'boom':viewer?'eli':'you')
+ setMood(phase==='won'?'win':danger()?'boom':viewer?'child':'you')
  if(phase==='board')app.innerHTML=table()
  else if(phase==='drawPeek')drawView()
  else if(phase==='hand'||(phase==='choose'&&show)){app.innerHTML=hand();wireFan()}

@@ -1,64 +1,45 @@
-"""Cut the cats out of art/friends.png so they can sit on coloured cards.
+"""Turn the four source sheets in art/ into the game's sprite sheet.
 
+Each cat is lifted off its magenta background and redrawn on one shared pixel
+grid and palette, so every card has the same crisp, chunky look.
 Only needed when the art changes. Requires Pillow, NumPy and SciPy.
 """
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
-SIDE,CELL,PAD=6,216,5
-rgb=np.asarray(Image.open('art/friends.png').convert('RGB')).astype(float)
-size=rgb.shape[0]/SIDE
-# Paper is the near-white area connected to the edge of a cell. Whites inside
-# an outline, such as faces and paws, stay solid.
-near=rgb.min(axis=2)>=244
-labels,_=nd.label(near)
-edges=set()
-for i in range(SIDE+1):
- at=min(rgb.shape[0]-1,round(i*size))
- for off in (-3,-2,-1,0,1,2,3):
-  n=min(rgb.shape[0]-1,max(0,at+off))
-  edges|=set(np.unique(labels[n]))|set(np.unique(labels[:,n]))
-paper=np.isin(labels,list(edges-{0}))
-# Enclosed gaps of pure paper, like the one between a tail and a body, are left
-# alone: they read as white fur or highlights on the cards.
-rim=nd.binary_dilation(paper,iterations=2)&~paper
-alpha=np.ones(rgb.shape[:2]);alpha[paper]=0
-soft=np.clip((255-rgb.min(axis=2))/255*1.6,0,1)
-alpha[rim]=soft[rim]
-a=np.maximum(alpha,1e-3)[...,None]
-colour=np.clip((rgb-255*(1-a))/a,0,255)
-rgba=np.dstack([np.where((alpha>0)[...,None],colour,0),alpha*255]).astype(np.uint8)
-# Give each stray mark to the cell that holds its middle, so nothing is clipped
-# or shows up on the neighbouring card.
-parts,n=nd.label(alpha>.08,structure=np.ones((3,3)))
-sheet=Image.new('RGBA',(CELL*SIDE,)*2)
-cells=[[] for _ in range(SIDE*SIDE)]
-boxes=nd.find_objects(parts)
-areas=nd.sum(alpha>.08,parts,range(1,n+1))
-for i,(ys,xs) in enumerate(boxes):
- if areas[i]<12:continue
- cy,cx=(ys.start+ys.stop)/2,(xs.start+xs.stop)/2
- # Neighbours that touch come out as one wide part, so split those on the grid.
- if ys.stop-ys.start>size*1.12 or xs.stop-xs.start>size*1.12:
-  for r in range(int(ys.start//size),int((ys.stop-1)//size)+1):
-   for c in range(int(xs.start//size),int((xs.stop-1)//size)+1):
-    cells[min(5,r)*SIDE+min(5,c)].append((i+1,(r,c)))
- else:cells[min(5,int(cy//size))*SIDE+min(5,int(cx//size))].append((i+1,None))
-for k,owned in enumerate(cells):
- mask=np.zeros(parts.shape,bool)
- for label,split in owned:
-  part=parts==label
-  if split:
-   r,c=split;box=np.zeros_like(part)
-   box[round(r*size):round((r+1)*size),round(c*size):round((c+1)*size)]=True
-   part&=box
-  mask|=part
- ys,xs=np.where(mask)
- y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1
- cat=rgba[y0:y1,x0:x1].copy();cat[~mask[y0:y1,x0:x1]]=0
- im=Image.fromarray(cat);room=CELL-2*PAD
- scale=min(room/im.width,room/im.height,1.12)
- im=im.resize((round(im.width*scale),round(im.height*scale)),Image.LANCZOS)
- sheet.alpha_composite(im,((k%SIDE)*CELL+(CELL-im.width)//2,(k//SIDE)*CELL+(CELL-im.height)//2))
-sheet.save('public/friends.webp',quality=90,method=6)
+GRID,SCALE=84,4            # art pixels per cat, and screen pixels per art pixel
+cats=[]
+for sheet in range(1,5):
+ art=np.asarray(Image.open(f'art/cats-{sheet}.webp').convert('RGB')).astype(int)
+ r,g,b=art[...,0],art[...,1],art[...,2]
+ solid=~((r-g>70)&(b-g>70)&(abs(r-b)<90)&(np.minimum(r,b)>130))
+ cell=art.shape[0]/3
+ parts,n=nd.label(nd.binary_dilation(solid,iterations=5))
+ middles=nd.center_of_mass(solid,parts,range(1,n+1))
+ home=[int(min(2,y//cell)*3+min(2,x//cell)) if s>60 else -1
+  for (y,x),s in zip(middles,nd.sum(solid,parts,range(1,n+1)))]
+ for k in range(9):
+  mask=solid&np.isin(parts,[i+1 for i,h in enumerate(home) if h==k])
+  ys,xs=np.where(mask)
+  y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1
+  shape=mask[y0:y1,x0:x1,None].astype(float)
+  size=max(y1-y0,x1-x0);w,h=max(1,round((x1-x0)/size*GRID)),max(1,round((y1-y0)/size*GRID))
+  small=lambda a:np.asarray(Image.fromarray(a.astype(np.float32)).resize((w,h),Image.BOX))
+  cover=small(shape[...,0])
+  colour=np.dstack([small(art[y0:y1,x0:x1,c]*shape[...,0]) for c in range(3)])/np.maximum(cover,1e-3)[...,None]
+  tile=np.zeros((GRID+4,GRID+4,4),np.uint8)
+  top,left=2+GRID-h,2+(GRID-w)//2
+  # Short sprites sit a little above the bottom so they look centred.
+  top-=(GRID-h)//2
+  tile[top:top+h,left:left+w,:3]=np.clip(colour,0,255);tile[top:top+h,left:left+w,3]=(cover>.5)*255
+  cats.append(tile)
+side=GRID+4
+board=np.zeros((side*6,side*6,4),np.uint8)
+for i,tile in enumerate(cats):
+ board[i//6*side:(i//6+1)*side,i%6*side:(i%6+1)*side]=tile
+opaque=board[...,3]>0
+flat=Image.fromarray(board[opaque][None,:,:3])
+palette=flat.quantize(56,method=Image.MEDIANCUT,kmeans=4)
+board[opaque,:3]=np.asarray(palette.convert('RGB'))[0]
+Image.fromarray(board).resize((side*6*SCALE,)*2,Image.NEAREST).save('public/friends.webp',lossless=True,method=6)
