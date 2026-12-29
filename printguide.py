@@ -31,15 +31,18 @@ for i,(title,page) in enumerate(zip(['Original','NSFW (adult art)','Imploding','
  x=32+92*i;label(x,48,title,9,True,'#147868');c.linkURL('https://www.explodingkittens.com/pages/'+page,(x,40,x+88,61))
 c.showPage()
 for page in [2,3]:
- head('Two players, one deck' if page==2 else 'Expansion effects','Start with one base box. These summaries cover the physical cards. The game includes a selection.',page)
+ head('Two players, one deck' if page==2 else 'Expansion effects','All In combines one base deck with Imploding, Streaking and Barking Kittens.',page)
  y=670
  if page==2:
-  for name,s in [('Deal','Set aside the four Exploding Kittens and six Defuses. Give each player a Defuse. Shuffle two more into the 46 other cards and deal seven each. Return one kitten to the pile and shuffle. You each hold eight cards and the pile has 35. For a quick game remove 11 random cards before returning the kitten.'),
+  for name,s in [('Classic deal','Set aside the four Exploding Kittens and six Defuses. Give each player a Defuse. Shuffle two more into the 46 other cards and deal seven each. Return one kitten to the pile and shuffle. You each hold eight cards and the pile has 35. For a quick game remove 11 random cards before returning the kitten.'),
+  ('All In deal','The game deals eight cards each, sets aside six duplicate cards for the Tower, and shuffles one Exploding and one Imploding Kitten into the pile. That leaves 83 cards to draw. Tap Show hand, then tap any card to enlarge its art and rules. Tap Hide before your rival looks back.'),
   ('Play','Play as many actions as you like, then draw one card to end your turn unless a card ends it first. Two matching titles steal a random card. Three let you ask for a specific card, which you only get if your rival has it. The last player standing wins.')]:
    label(32,y,name,12,True);y=para(y-15,s)-10
  else:
   label(32,y,'Adjust the kittens before playing',12,True)
   y=para(y-15,'For two with Streaking, use two Exploding Kittens. With both Streaking and Imploding, use one Exploding and one Imploding. The two-player Imploding variant also uses one of each. For Recipes, follow your chosen recipe booklet.')-12
+  label(32,y,'At the iPad',12,True)
+  y=para(y-15,'Curse is called Sleepy Spell. Blind plays and blind Defuses use random picks. To use Alter the Future NOW, open your hand between actions. The player who receives a redirected draw takes its consequences. A pair steals randomly, even when a card is marked.')-10
  for i,(n,v,r) in enumerate(list(cards.values())[:15] if page==2 else list(cards.values())[15:]):
   lines=simpleSplit(r,'Helvetica',9.6,378);h=max(27,12*len(lines)+10)
   if i%2==0:box(30,y-h+11,552,h,mint)

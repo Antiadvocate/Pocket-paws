@@ -1,88 +1,484 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pocket Paws</title><meta name="theme-color" content="#143e3c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font:16px/1.35 ui-rounded,"Trebuchet MS",system-ui,sans-serif;color:#153639;background:#103e3b;overscroll-behavior:none}
-#app{height:100vh;height:100dvh;overflow:auto;background:radial-gradient(ellipse at center,#27675b,transparent 85%),radial-gradient(#ffffff0c 1px,transparent 1.4px) 0 0/14px 14px;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-button,input,select{font:inherit;color:inherit;border-radius:14px;padding:10px 17px;border:0;background:#fffaeb;font-weight:800;min-height:45px;touch-action:manipulation}
-button{cursor:pointer;box-shadow:0 3px 0 #052e31;transition:transform .12s}button:active{transform:translateY(2px)}button:disabled{opacity:.5}
-h1,h2,p{margin:0}h1{font-size:clamp(42px,8vw,84px);line-height:1;letter-spacing:-.065em;font-weight:1000}h2{font-size:clamp(21px,3vw,32px);letter-spacing:-.035em}
-.gold,.chosen{background:#ffcd54}button{color:#153639}.soft{background:#ffffff16;color:#fff7df;box-shadow:inset 0 0 0 1px #fff6}.dark{background:#153639;color:#fff7df}
-.row,.col,.menu,.zone,.middle,.screen{display:flex;align-items:center;justify-content:center;gap:12px}
-.col,.menu,.zone,.screen{flex-direction:column}.menu,.screen{min-height:100%;text-align:center;color:#fff9e8}.menu{gap:18px}
-small,.label{font-size:12px;letter-spacing:.13em;font-weight:900;text-transform:uppercase}
-.fan{height:min(29vh,240px);position:relative;display:flex;align-items:end;justify-content:center;margin-bottom:6px}
-.fan .card{width:min(21vh,174px);font-size:clamp(13px,2.4vh,21px);margin:0 -12px;box-shadow:0 8px 12px #03232266}
-.fan .card:first-child{transform:rotate(-15deg) translateY(8px)}.fan .card:last-child{transform:rotate(15deg) translateY(8px)}.fan .card:nth-child(2){transform:translateY(-8px);z-index:1}
-.card{display:inline-flex;position:relative;flex:none;flex-direction:column;align-items:center;justify-content:space-around;width:min(10.6vw,14.2vh);aspect-ratio:.725;border:4px solid #fff6df;border-radius:11px;background:var(--c);color:#172e33;line-height:1.04;padding:3px;box-shadow:0 3px 0 #102f31;font-size:clamp(11px,1.65vh,17px);font-weight:1000;text-align:center;vertical-align:middle}
-.card svg{width:100%;height:69%}.card b{display:flex;flex:1;align-items:center;justify-content:center;letter-spacing:-.035em}
-.back{background:repeating-linear-gradient(45deg,#254568 0 7px,#2b5075 7px 14px);border-color:#ffecc1;color:#ffd069}.back svg{width:76%}
-.card.pick{outline:4px solid #ffd65f;transform:translateY(-6px)}
-.opts{padding:5px;gap:4px;background:#0c3233;border-radius:17px}.opts button:not(.chosen){background:none;color:#fcf5db;box-shadow:none}
-.big{font-size:21px;padding:14px 40px}.muted{color:#c2e1d6;font-size:14px}.guide{background:#fff8e8;max-width:980px;margin:auto;padding:clamp(15px,3vw,34px);border-radius:22px}
+<title>Pocket Paws</title><meta name="theme-color" content="#50294b"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#381c37;--cream:#fff4d9;--shadow:0 5px 0 #652444,0 9px 14px #68142e55}
+body{margin:0;color:var(--ink);font:16px/1.35 ui-rounded,"Trebuchet MS",system-ui,sans-serif;background:#ef8440;overscroll-behavior:none}
+#app{background:url(table.png) center/100% 100%;height:100vh;height:100dvh;overflow:auto;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button,input,select{color:var(--ink);font:inherit;font-weight:850;background:var(--cream);padding:11px 19px;border-radius:15px;border:0;min-height:46px;touch-action:manipulation}
+button{cursor:pointer;box-shadow:var(--shadow),inset 0 3px 0 #ffffff80;transition:transform .13s}button:active{transform:translateY(3px)}
+button.gold,.chosen{background:linear-gradient(#ffeb72,#ffb51f)}
+.berry{background:linear-gradient(#ee4565,#bc184e);color:white}
+.dark,.soft{background:#61385b;color:#fff3df;box-shadow:0 4px 0 #2d162c,inset 0 2px #ffffff35}
+h1,h2,p{margin:0}
+small,.label{font-size:clamp(12px,1.45vh,17px);letter-spacing:.1em;font-weight:950;text-transform:uppercase}
+h2{font-size:clamp(24px,4.4vh,42px);letter-spacing:-.04em;line-height:1.05}
+.menu,.options,.zone,.notice,.screen,.dialog,.controlsBtns,.pile,aside,.row,.middle,.controls,.profile,.piles,.lineup,.body,.handtop,.score,.fan,.avatar{display:flex;align-items:center;justify-content:center;gap:14px}
+.menu,.options,.zone,.notice,.screen,.dialog,.controlsBtns,.pile,aside{flex-direction:column}
+.menu,.screen{min-height:100%;text-align:center}
+.menu{gap:clamp(10px,2.15vh,24px);font-weight:800}
+.logo{color:var(--cream);text-shadow:0 2px 0 #7b1f47}
+h1{font-size:min(10.7vh,11vw);font-weight:1000;line-height:1.13;letter-spacing:-.065em;transform:rotate(-3deg);-webkit-text-stroke:.08em #4f2038;paint-order:stroke fill;text-shadow:0 .09em #762045,0 .12em .2em #78152e80}
+.fan{height:30vh;margin:1vh auto;align-items:end}
+.fan .card{--w:20.6vh; margin:0 -2.4vh;box-shadow:0 8px 0 #873843,0 14px 20px #71133380}
+.fan .card:first-child{transform:rotate(-15deg) translateY(8px)}.fan .card:last-child{transform:rotate(15deg) translateY(8px)}.fan .card:nth-child(2){transform:translateY(-6px);z-index:1}
+.options,.dialog,.hand,.notice{background:linear-gradient(150deg,#50294b,#351c36);border:2px solid #793352;border-radius:26px;color:var(--cream);box-shadow:0 6px 0 #6d253d,0 12px 22px #83113155}
+.options{padding:14px 18px 20px;gap:12px}
+.opts{padding:4px;gap:3px;background:#2d1730;border-radius:16px}
+.opts button:not(.chosen){background:none;color:var(--cream);box-shadow:none}
+.big{font-size:21px;padding:11px 30px}.score,#offline{font-size:16px;font-weight:900;color:#fff5df;text-shadow:0 2px 4px #731231}
+#offline{font-size:14px;background:#61173499;padding:5px 15px;border-radius:16px}
+.tag,.dialog small,.hand small,.notice small{color:#ffcf63}
+.art{display:block;width:100%;aspect-ratio:1;background:white url(friends.png) no-repeat;background-size:600% 600%;flex:none}
+.card,.empty{--w:17vh;width:var(--w);aspect-ratio:.72;flex:none;display:inline-flex;position:relative;flex-direction:column;align-items:center;justify-content:space-between;background:white;border:clamp(3px,.6vh,7px) solid white;border-radius:calc(var(--w)*.095);padding:0;line-height:1.02;box-shadow:0 3px 0 #a64944,0 6px 12px #46102a55;font-size:calc(var(--w)*.111);font-weight:1000;text-align:center;letter-spacing:-.035em;vertical-align:middle;color:#30192f;overflow:hidden}
+.card b{background:var(--c);border-radius:calc(var(--w)*.06);width:100%;flex:1;display:flex;align-items:center;justify-content:center;font-weight:950;padding:1px 2px}
+.card .art{width:96%;margin:2%}
+.back{background:radial-gradient(circle,#e6415b,#a01247 78%);border-color:#fff1cb;color:#ffe298;justify-content:center;box-shadow:inset 0 0 0 2px #850f3a, inset 0 0 0 4px #ff9c65,0 5px 8px #56152e66}
+.back:before{content:'';position:absolute;inset:0;background:repeating-conic-gradient(#ffecb019 0 12deg,transparent 12deg 24deg)}
+.back svg{width:64%;filter:drop-shadow(0 3px #811233);transform:rotate(-14deg)}
+.flip{transform:rotate(180deg)}
+.board{height:100%;display:grid;grid-template-rows:30% 40% 30%;text-align:center}
+.zone{position:relative;gap:3px}
+.controls{gap:2vw;width:100%}
+.profile,.controlsBtns{width:17vw;max-width:230px}
+.profile{justify-content:flex-end;text-align:left;font-weight:800;gap:10px;color:var(--cream);text-shadow:0 2px 4px #651031,0 0 8px #7e1329}
+.profile strong{font-size:clamp(20px,3.6vh,42px);line-height:1}.profile div div{font-size:14px}
+.avatar{width:min(10vh,7.2vw);padding:.8vh;border-radius:50%;background:white;border:4px solid #572443;box-shadow:var(--shadow);overflow:hidden}
+.avatar .art{border-radius:48%}
+.active .avatar{border-color:#ffed60;box-shadow:0 0 0 4px #e77319,0 0 22px 10px #ffd855}
+.controlsBtns{align-items:flex-start;gap:12px}
+.controlsBtns button{min-width:min(15vw,176px);font-size:clamp(15px,2.3vh,22px)}
+.handFan{width:min(44vw,54vh);height:21vh;position:relative;background:none;box-shadow:none;padding:0;display:flex;align-items:center;justify-content:center}
+.handFan span{display:block;transform:translateY(.8vh) rotate(var(--a));transform-origin:50% 165%;margin:0 -4.45vh}
+.handFan .card{--w:11vh;border-width:3px}
+.handFan em{position:absolute;bottom:0;font-style:normal;color:var(--cream);background:var(--ink);padding:4px 17px;border-radius:30px;box-shadow:0 2px 4px #56143166}
+.tags{font-weight:800;padding:3px 12px;background:#fff0bd;border-radius:13px;font-size:14px;max-width:90%;position:absolute;bottom:0;z-index:3}
+.middle{gap:4vw}.notice{width:min(23vw,270px);gap:5px;padding:13px 9px;font-size:clamp(14px,2.1vh,21px);font-weight:700}
+.notice strong{font-size:clamp(19px,3vh,32px);letter-spacing:-.04em}.mini{padding:5px 15px;font-size:15px;min-height:40px;margin-top:4px}
+.piles{gap:3.4vw}.pile{gap:14px}.pile .card,.empty{--w:min(17vw,20vh)}
+.pile:first-child .card{box-shadow:0 3px #b68171,0 6px #fff5d8,0 9px #b68171,0 12px #fff5d8,0 16px 11px #66172c88}
+.pile label{font-weight:900;font-size:clamp(13px,2vh,19px)}
+.empty{justify-content:center;color:#963b3a;border:3px dashed #a0403977;background:#ad35271a;box-shadow:none}
+.dialog{max-width:98%;padding:clamp(14px,3vh,36px) clamp(16px,4vw,64px);gap:2vh}
+.dialog p{max-width:55ch;font-size:clamp(17px,2.6vh,25px);font-weight:650}
+.dialog .card{--w:min(29vh,28vw)}
+.body{flex-direction:column}.lineup{gap:1.1vw}.lineup .card{--w:min(16vw,25vh)}
+.dialog .row,.hand .row{flex-wrap:wrap}
+.row button{font-size:clamp(16px,2.45vh,22px)}
+.hand{height:100%;padding:2vh 2vw;display:flex;flex-direction:column;gap:1.6vh}
+.handtop{justify-content:space-between;padding:0 1vw;flex:none}.handtop p{font-weight:700;font-size:clamp(15px,2.2vh,21px);max-width:42vw}
+.handbody{display:grid;grid-template-columns:61% 39%;flex:1;min-height:0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2.4vh 1vw;padding:2vh 1vw;align-content:start;justify-items:center;overflow-y:auto}
+.grid .card{--w:min(12.6vw,23.9vh);font-size:clamp(14px,1.58vw,23px)}
+.pick{outline:5px solid #ffcf40;box-shadow:0 0 18px #ffbf45}
+aside{border-radius:20px;background:#29152e;padding:2vh 1.4vw;overflow:auto;justify-content:safe center;gap:2vh;text-align:center}
+aside .card{--w:min(24vw,31vh)}
+aside p{font-size:clamp(17px,2.65vh,26px);font-weight:700;line-height:1.23}
+aside button{padding:10px 13px}.passive{color:#ffcf63}
+.guide{background:#fff8e8;max-width:980px;margin:auto;padding:clamp(15px,3vw,34px);border-radius:22px}
 .guide .row{justify-content:space-between;flex-wrap:wrap}.guide p{margin:12px 0}.guide input,.guide select{border:1px solid #15363955;max-width:100%}.guide a{color:#126359;display:inline-block;padding:6px}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:10px 6px;border-bottom:1px solid #15363922;text-align:center}td:first-child,th:first-child{text-align:left;width:51%}th{background:#153639;color:white;font-size:13px}td p{font-size:14px;margin:3px 0!important}tfoot{font-weight:900;background:#ffdc7a}.scroll{overflow:auto}
-.board{height:100%;display:grid;grid-template-rows:39% 22% 39%;color:#fff8e4;text-align:center}.flip{transform:rotate(180deg)}.zone{min-height:0;gap:6px;position:relative}.zone.active{background:#ffffff0a;border-radius:20px}
-.strip{display:flex;align-items:center;gap:7px;max-width:100%;overflow:auto;flex:none;padding:12px 8px 6px;scrollbar-width:none;min-height:0}
-.strip .card:first-child{margin-left:auto}.strip .card:last-child{margin-right:auto}
-.zone .row{gap:9px}.zone .row button{padding:9px 14px}
-.middle{border-block:1px dashed #fff6;gap:4vw;position:relative}.middle .card{width:min(9vw,13vh);font-size:clamp(11px,1.5vh,16px)}.middle .card.back{box-shadow:0 4px #254568,0 6px #fff4d3}
-.notice{width:27vw;font-weight:800;font-size:clamp(14px,2.3vh,21px)}.notice button{margin-top:6px;font-size:14px}
-.sheet{max-width:98%;padding:12px 20px;background:#103e3b;border:1px solid #91b9a5;border-radius:16px}
-.screen .card{width:min(15vw,23vh);font-size:clamp(14px,2.4vh,23px)}.screen{gap:18px}.screen p{max-width:560px}.screen .row{flex-wrap:wrap}
-.error{color:#ffdc76;font-weight:800}.score{display:flex;gap:24px;justify-content:center}.tag{color:#ffdc76}.rules{font-size:15px;background:#eee7d5;padding:2px 16px;border-radius:14px;margin:14px 0}
-@media(max-height:680px){.menu{gap:11px}.zone{gap:2px}.zone .row button,.notice button{min-height:40px;padding:6px 10px}.strip{padding-top:9px}.zone .card{width:13vh}.zone .muted{font-size:12px}.middle .card{width:12vh}}
-@media(max-width:760px){.row{gap:5px}button{padding:9px}.notice{width:29vw}.zone .row{gap:5px}.zone .row button{padding:8px}.zone .card{width:14vw}.menu p{max-width:96%}.guide{font-size:14px}}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:10px 6px;border-bottom:1px solid #15363922;text-align:center}td:first-child,th:first-child{text-align:left;width:51%}th{background:var(--ink);color:white;font-size:13px}td p{font-size:14px;margin:3px 0!important}tfoot{font-weight:900;background:#ffdc7a}.scroll{overflow:auto}
+.rules{font-size:15px;background:#eee7d5;padding:2px 16px;border-radius:14px;margin:14px 0}
+@media(max-height:680px){.menu,.options{gap:9px}.options{padding:9px 12px 14px}.notice{gap:2px}.dialog .card{--w:24vh}.dialog .lineup .card{--w:min(16vw,22vh)}.fan{height:26vh}.fan .card{--w:18vh}.grid .card{font-size:14px}.handtop h2{font-size:23px}aside .card{--w:26vh}}
+@media(orientation:portrait){.controls{gap:1vw}.profile{flex-direction:column;text-align:center;width:21vw}.handFan{width:46vw}.handFan span{margin:0 -4vw}.handFan .card{--w:10vw}.controlsBtns{width:21vw}.controlsBtns button{padding:9px;width:100%}.grid{grid-template-columns:repeat(2,1fr);padding:12px}.handbody{grid-template-columns:50% 50%}.grid .card{--w:19vw}.handtop p{max-width:27vw}.fan .card{--w:24vw}.fan{height:40vw}.notice{width:24vw}.notice strong{font-size:20px}.middle{gap:3vw}.opts button{padding:8px}.row{gap:7px}.options{padding:8px 9px 16px}.handtop h2{font-size:22px}}
+
+
+.grid .match{outline:3px dashed #ffcf63;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ .dialog{animation:enter .16s ease-out}
+ @keyframes enter{from{opacity:0;scale:.97}to{opacity:1;scale:1}}
+}
 </style></head><body><main id="app"></main><script>
-const db={"boom": ["Exploding Kitten", [4, 0, 1, 0, 6], "Use a Defuse and secretly put the kitten back anywhere in the pile. Without one, you lose."], "safe": ["Defuse", [6, 0, 0, 0, 8], "Saves you from an explosion. Discard it after use. No one can cancel it."], "attack": ["Attack ×2", [4, 0, 0, 0, 6], "End without drawing. Your rival takes two turns. If attacked, pass on your remaining turns plus two."], "skip": ["Skip", [4, 0, 0, 0, 5], "Finish one turn without drawing. If you owe two turns, you still owe one."], "favor": ["Favor", [4, 0, 0, 0, 0], "Your rival chooses one of their cards to give you."], "no": ["Nope", [5, 0, 0, 0, 8], "Cancel an action or combo before it starts. Another Nope cancels yours. You can’t stop an explosion or Defuse."], "mix": ["Shuffle", [4, 0, 0, 0, 5], "Mix the draw pile. Keep playing or draw to end your turn."], "see": ["See the Future ×3", [5, 0, 0, 0, 6], "Peek at the top three cards in order. Put them back unchanged."], "cats": ["Matching cats", [20, 0, 0, 0, 16], "Five families in either base box, four in Recipes. Four copies per family. Play a pair for a random steal or three to ask for a specific card."], "impl": ["Imploding Kitten", [0, 1, 0, 0, 4], "First draw puts it back face up wherever you choose. Drawing it face up loses the game, even with a Defuse."], "wild": ["Feral Cat", [0, 4, 0, 0, 6], "Stands in for any matching cat. It cannot stand in for an action."], "rev": ["Reverse", [0, 4, 0, 0, 5], "Normally reverses direction. With two players it works like one Skip."], "target": ["Targeted Attack ×2", [0, 3, 0, 0, 4], "Choose who receives the attack. With two players this has the same effect as Attack."], "bottom": ["Draw from the Bottom", [0, 4, 0, 0, 3], "End one turn by drawing the bottom card instead of the top one."], "alter": ["Alter the Future ×3", [0, 4, 0, 0, 3], "Privately reorder the top three cards and return them to the top."], "streak": ["Streaking Kitten", [0, 0, 1, 0, 1], "Hold one Exploding Kitten safely while you have this card. Losing this protection triggers the explosion. It cannot protect against an Imploding Kitten."], "super": ["Super Skip", [0, 0, 1, 1, 2], "Finish all your remaining turns without drawing."], "five": ["See the Future ×5", [0, 0, 1, 0, 3], "Peek at the next five cards without changing the order."], "alter5": ["Alter the Future ×5", [0, 0, 1, 0, 0], "Privately reorder up to five cards from the top."], "swap": ["Swap Top and Bottom", [0, 0, 3, 0, 3], "Exchange the first and last cards without peeking."], "garbage": ["Garbage Collection", [0, 0, 1, 0, 2], "Each player with cards puts one into the draw pile in secret. Shuffle the pile."], "bomb": ["Catomic Bomb", [0, 0, 1, 0, 1], "Set aside all Exploding Kittens in the pile. Shuffle the rest, then put those kittens on top. End one turn without drawing."], "mark": ["Mark", [0, 0, 3, 0, 4], "Reveal one random card from your rival’s hand. It stays visible until it leaves that hand."], "curse": ["Curse of the Cat Butt", [0, 0, 2, 0, 0], "Your rival mixes their hand face down and plays blind until a successful draw. If they explode, they must find a Defuse blind. See the Streaking sheet for exceptions."], "bark": ["Barking Kitten", [0, 0, 0, 2, 2], "The other holder must Defuse or lose. If nobody holds its mate, leave this one out. Whoever plays the mate targets you. No reinsertion. Both together target your rival."], "now": ["Alter the Future ×3 NOW", [0, 0, 0, 2, 2], "Reorder the top three even outside your turn, before an action starts."], "tower": ["Tower of Power", [0, 0, 0, 1, 0], "Six cards set aside during setup protect you from theft. Opponents steal from that stash until it runs out."], "take": ["I’ll Take That", [0, 0, 0, 4, 4], "Your opponent checks their next draw and gives it to you. You take its consequences. Only one pending per player."], "pot": ["Potluck", [0, 0, 0, 2, 0], "Starting with you, each player with cards puts one face down on top. Leave the pile in that order."], "bury": ["Bury", [0, 0, 0, 2, 4], "Look at the top card and secretly put it back anywhere. End one turn. Unavailable if I’ll Take That is in front of you."], "personal": ["Personal Attack ×3", [0, 0, 0, 4, 4], "Take three turns yourself including the current one. Attacks stack."], "share": ["Share the Future ×3", [0, 0, 0, 2, 4], "Reorder the top three and let the next player see the new order."]},app=document.querySelector('#app'),names=['You','Eli']
+const db={"boom": ["Exploding Kitten", [4, 0, 1, 0, 6], "Use a Defuse and secretly put the kitten back anywhere in the pile. Without one, you lose."], "safe": ["Defuse", [6, 0, 0, 0, 8], "Saves you from an explosion. Discard it after use. No one can cancel it."], "attack": ["Attack ×2", [4, 0, 0, 0, 6], "End without drawing. Your rival takes two turns. If attacked, pass on your remaining turns plus two."], "skip": ["Skip", [4, 0, 0, 0, 5], "Finish one turn without drawing. If you owe two turns, you still owe one."], "favor": ["Favor", [4, 0, 0, 0, 0], "Your rival chooses one of their cards to give you."], "no": ["Nope", [5, 0, 0, 0, 8], "Cancel an action or combo before it starts. Another Nope cancels yours. You can’t stop an explosion or Defuse."], "mix": ["Shuffle", [4, 0, 0, 0, 5], "Mix the draw pile. Keep playing or draw to end your turn."], "see": ["See the Future ×3", [5, 0, 0, 0, 6], "Peek at the top three cards in order. Put them back unchanged."], "cats": ["Matching cats", [20, 0, 0, 0, 16], "Five families in either base box, four in Recipes. Four copies per family. Play a pair for a random steal or three to ask for a specific card."], "impl": ["Imploding Kitten", [0, 1, 0, 0, 4], "First draw puts it back face up wherever you choose. Drawing it face up loses the game, even with a Defuse."], "wild": ["Feral Cat", [0, 4, 0, 0, 6], "Stands in for any matching cat. It cannot stand in for an action."], "rev": ["Reverse", [0, 4, 0, 0, 5], "Normally reverses direction. With two players it works like one Skip."], "target": ["Targeted Attack ×2", [0, 3, 0, 0, 4], "Choose either player, even yourself. They take two turns, plus any remaining attacks."], "bottom": ["Draw from the Bottom", [0, 4, 0, 0, 3], "End one turn by drawing the bottom card instead of the top one."], "alter": ["Alter the Future ×3", [0, 4, 0, 0, 3], "Privately reorder the top three cards and return them to the top."], "streak": ["Streaking Kitten", [0, 0, 1, 0, 1], "Hold one Exploding Kitten safely while you have this card. Losing this protection triggers the explosion. It cannot protect against an Imploding Kitten."], "super": ["Super Skip", [0, 0, 1, 1, 2], "Finish all your remaining turns without drawing."], "five": ["See the Future ×5", [0, 0, 1, 0, 3], "Peek at the next five cards without changing the order."], "alter5": ["Alter the Future ×5", [0, 0, 1, 0, 0], "Privately reorder up to five cards from the top."], "swap": ["Swap Top and Bottom", [0, 0, 3, 0, 3], "Exchange the first and last cards without peeking."], "garbage": ["Garbage Collection", [0, 0, 1, 0, 2], "Each player with cards puts one into the draw pile in secret. Shuffle the pile."], "bomb": ["Catomic Bomb", [0, 0, 1, 0, 1], "Set aside all Exploding Kittens in the pile. Shuffle the rest, then put those kittens on top. End one turn without drawing."], "mark": ["Mark", [0, 0, 3, 0, 4], "Reveal one random card from your rival’s hand. It stays visible until it leaves that hand."], "curse": ["Curse of the Cat Butt", [0, 0, 2, 0, 0], "Your rival mixes their hand face down and plays blind until a successful draw. If they explode, they must find a Defuse blind. See the Streaking sheet for exceptions."], "bark": ["Barking Kitten", [0, 0, 0, 2, 2], "The other holder must Defuse or lose. If nobody holds its mate, leave this one out. Whoever plays the mate targets you. No reinsertion. Both together target your rival."], "now": ["Alter the Future ×3 NOW", [0, 0, 0, 2, 2], "Reorder the top three even outside your turn, before an action starts."], "tower": ["Tower of Power", [0, 0, 0, 1, 0], "Six cards set aside during setup protect you from theft. Opponents steal from that stash until it runs out."], "take": ["I’ll Take That", [0, 0, 0, 4, 4], "Your opponent checks their next draw and gives it to you. You take its consequences. Only one pending per player."], "pot": ["Potluck", [0, 0, 0, 2, 0], "Starting with you, each player with cards puts one face down on top. Leave the pile in that order."], "bury": ["Bury", [0, 0, 0, 2, 4], "Look at the top card and secretly put it back anywhere. End one turn. Unavailable if I’ll Take That is in front of you."], "personal": ["Personal Attack ×3", [0, 0, 0, 4, 4], "Take three turns yourself including the current one. Attacks stack."], "share": ["Share the Future ×3", [0, 0, 0, 2, 4], "Reorder the top three and let the next player see the new order."]},app=document.querySelector('#app'),names=['You','Eli']
 const captions=['I landed butter-side up!','One small step for a kitten.','Caught red-pawed!','I grew this hat myself.','Forecast calls for naps.']
 const families=['Toast Cat','Moon Cat','Berry Cat','Mint Cat','Cloud Cat']
 families.forEach((n,i)=>db['c'+i]=[n,[],captions[i]+' Match this cat to steal.'])
 const colors=['#ffbd79','#bdb2ff','#ffa9b9','#8de0be','#9cd8f7']
 const tint={boom:'#ff8160',safe:'#a6e48a',attack:'#ffbd56',no:'#ff9f99',mix:'#c3b3ff',see:'#ffafcd',skip:'#88d7f1',favor:'#f4ce8c',wild:'#ffe072'}
-const badge={boom:'✹',safe:'♥',attack:'×2',skip:'➜',mix:'⤨',see:'3',favor:'♥',no:'!',super:'➜',rev:'↶',bottom:'↓',target:'×2',wild:'?',swap:'↕',five:'5',alter:'↻',share:'3',bomb:'✹',c0:'▰',c1:'☾',c2:'♥',c3:'✿',c4:'☁'}
-function cat(k){
- let i=Object.keys(db).indexOf(k),fur=['#ffad44','#fff6df','#fa9469','#7dd2cb','#fff6df'][i%5],ink='#162e34',wink=i%3===2
- return `<svg viewBox="0 0 120 113" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
- <circle cx="60" cy="62" r="46" fill="#fff9e5" opacity=".55" stroke="none"/>
- <g transform="rotate(${(i%5-2)*5} 60 70)">
- <path d="M17 60 L15 21 Q16 12 24 17 L46 34 Q60 30 74 34 L97 16 Q105 12 105 21 L103 61 Q119 103 60 104 Q1 103 17 60Z" fill="${fur}"/>
- <path d="M23 45L23 26L38 39M82 39L98 25L97 46" stroke="none" fill="#ff8583"/>
- <path d="M50 36l4 10 5-11 5 10 5-10" stroke="none" fill="${ink}" opacity=".45"/>
- <ellipse cx="60" cy="81" rx="27" ry="18" fill="#fff9e5" stroke="none"/>
- <path d="M55 72h10l-5 5zM60 78q-6 11-13 3m13-3q6 11 13 3" fill="${ink}" stroke-width="3"/>
- ${[38,82].map(x=>wink&&x===82?`<path d="M75 65q7-10 14 0"/>`:`<circle cx="${x}" cy="62" r="8" fill="${ink}"/><circle cx="${x-2}" cy="59" r="3" stroke="none" fill="white"/>`).join('')}
- <path d="M5 70l18 4M8 86l16-5m91-11l-18 4m15 12l-16-5" stroke-width="3"/>
- <path d="M29 76h6m50 0h6" stroke="#f77f71" stroke-width="5"/></g>
- <circle cx="91" cy="23" r="19" fill="#fff7dc" stroke-width="3"/>
- <text x="91" y="30" font-family="system-ui" font-size="21" font-weight="900" text-anchor="middle" stroke="none" fill="${ink}">${badge[k]||'★'}</text></svg>`
-}
 db.curse[0]='Sleepy Spell (Curse)'
 const paw='<svg viewBox="0 0 100 100" fill="currentColor"><ellipse cx="18" cy="40" rx="10" ry="14" transform="rotate(-25 18 40)"/><ellipse cx="39" cy="24" rx="10" ry="15"/><ellipse cx="63" cy="24" rx="10" ry="15"/><ellipse cx="83" cy="41" rx="10" ry="14" transform="rotate(25 83 41)"/><path d="M19 73Q50 11 81 73Q89 97 52 85Q12 97 19 73"/></svg>'
-function card(k,click='',picked=false){
- let title=k?db[k][0]:'Hidden card',tag=click?'button':'div'
- return `<${tag} class="card ${!k?'back':''} ${picked?'pick':''}" style="--c:${tint[k]||colors[Object.keys(db).indexOf(k)%5]}" aria-label="${title}" ${click?'onclick="'+click+'"':''}>${k?cat(k)+'<b>'+title+'</b>':paw}</${tag}>`
-}
 function btn(title,fn,cl=''){return `<button class="${cl}" onclick="${fn}">${title}</button>`}
-let score=[0,0],mode=0,offline='Checking offline access…',game=null
+let score=[0,0],mode=3,offline='Checking offline access…',game=null
 try{score=JSON.parse(localStorage.pawsScore||'[0,0]')}catch{}
 function scores(){return `<div class="score"><b>You · ${score[0]}</b><span class="tag">★</span><b>Eli · ${score[1]}</b></div>`}
-const modes=['Quick','Classic','Mix']
-function menu(){
- app.innerHTML=`<div class="menu"><small class="tag">Two players &nbsp; ✦ &nbsp; One iPad</small><h1>Pocket Paws</h1>
- <div class="fan">${card('skip')+card('boom')+card('safe')}</div>
- <div class="row opts">${modes.map((m,i)=>btn(m,'mode='+i+';menu()',mode===i?'chosen':'')).join('')}</div>
- <p>${['24 in the pile · A shorter first game','35 in the pile · All five cat families','35 in the pile · 12 expansion cards mixed in'][mode]}</p>
- <div class="row">${btn(game?'Resume':'Deal cards',game?'render()':'start()','big gold')}${btn('Rules & counts','guide()','soft')}</div>
- ${game?btn('End round and redeal','if(confirm(\'End this round?\'))start()','soft'):''}
- ${scores()}<span id="offline" class="muted">${offline}</span></div>`
+const modes=['Quick','Classic','Mix','All In']
+// The table is always public. All private interactions start behind a curtain.
+let phase='',viewer=0,show=false,selected=[],focusIndex=-1,task=null
+const extras=['wild','wild','rev','super','target','bottom','five','alter','swap','bomb','share','bury']
+const ids=Object.keys(db).filter(k=>k!=='cats')
+const title=k=>db[k][0], rule=k=>db[k][2]
+const randomIndex=a=>Math.floor(Math.random()*a.length)
+function shuffle(a){
+ for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ return a
 }
+function start(){
+ let deck=[],stash=[],all=mode===3
+ for(let k of ids){
+  if(k==='boom'||k==='impl'||k==='tower')continue
+  let c=db[k][1],count=k==='safe'?2:!c.length?4:c.slice(0,all?4:1).reduce((a,b)=>a+b)
+  deck.push(...Array(count).fill(k))
+ }
+ if(mode===2){
+  let plain=shuffle(deck.filter(k=>k!=='safe'))
+  deck=[...plain.slice(12),...extras,'safe','safe']
+ }
+ if(all){
+  // Keep at least one of every effect in play, and both Barking Kittens.
+  shuffle(deck)
+  for(let i=deck.length-1;i>=0&&stash.length<6;i--){
+   if(deck[i]!=='bark'&&deck.indexOf(deck[i])<i)stash.push(deck.splice(i,1)[0])
+  }
+  deck.push('tower')
+ }
+ shuffle(deck)
+ const hands=[0,1].map(()=>['safe',...deck.splice(0,7)])
+ if(mode===0)deck.splice(0,11)
+ deck.push('boom')
+ if(all)deck.push('impl')
+ shuffle(deck)
+ game={deck,hands,mode,stash,t:randomIndex(hands),left:1,attacked:false,last:null,
+  log:'First turn',up:false,tower:-1,bark:-1,blind:[false,false],take:[false,false],marks:[[],[]]}
+ board()
+}
+function board(){
+ phase='board';show=false;task=null;viewer=game.t;selected=[];focusIndex=-1;render()
+}
+function finish(all=false){
+ if(all||--game.left===0){game.left=1;game.attacked=false;game.t=1-game.t}
+ board()
+}
+function win(loser,k){
+ let p=1-loser;score[p]++
+ try{localStorage.pawsScore=JSON.stringify(score)}catch{}
+ ask('won',p,names[p]+(p?' wins!':' win!'),title(k)+' ended the round.',()=>card(k)+scores(),
+  [['Rematch',start],['Menu',()=>{game=null;menu()}]])
+}
+function takeCard(p,i){
+ let g=game
+ g.marks[p]=g.marks[p].filter(n=>n!==i).map(n=>n>i?n-1:n)
+ return g.hands[p].splice(i,1)[0]
+}
+function discard(p,i){return game.last=takeCard(p,i)}
+function ask(type,p,heading,hint,body,actions,privateView=false){
+ phase=type;viewer=p;show=!privateView;task={heading,hint,body,actions,privateView}
+ selected=[];focusIndex=-1;render()
+}
+function peek(p,k,next,heading='Your new card'){
+ ask('peek',p,heading,rule(k),()=>card(k),[['Continue',next]],true)
+}
+function insert(p,k,heading,next){
+ let d=game.deck
+ ask('insert',p,heading,'Pick a secret position. The top is drawn first.',()=>card(k)+
+ '<select id="position" aria-label="Secret position">'+Array.from({length:d.length+1},(_,i)=>
+ '<option value="'+i+'">'+(i===0?'Top':i===d.length?'Bottom':'Position '+(i+1))+'</option>').join('')+'</select>',
+ [['Put it back',()=>{d.splice(+document.querySelector('#position').value,0,k);next()}]],true)
+}
+function explode(p,k,next){
+ const g=game,h=g.hands[p]
+ if(k==='impl')return win(p,k)
+ // Random blind discards stop at the first Defuse. If protection is lost,
+ // a second explosion must be resolved before returning to the table.
+ let more=false,lost=0
+ while(g.blind[p]&&h.length){
+  let i=randomIndex(h)
+  if(h[i]==='safe')break
+  let x=discard(p,i);lost++
+  if(x==='boom')more=true
+  if(x==='streak'&&h.includes('boom')){takeCard(p,h.indexOf('boom'));more=true}
+ }
+ if(!h.includes('safe'))return win(p,k)
+ discard(p,h.indexOf('safe'));g.blind[p]=false
+ g.log=title(k)+' defused'+(lost?' · '+lost+' lost blind':'')
+ let done=more?()=>explode(p,'boom',next):next
+ if(k==='bark')return ask('saved',p,'Bark defused!',g.log,()=>card('safe'),[['Continue',done]])
+ insert(p,'boom',lost?'Defused after losing '+lost+' cards':'Defused!',done)
+}
+function checkProtection(p,next){
+ let h=game.hands[p]
+ if(h.includes('boom')&&!h.includes('streak')){
+  takeCard(p,h.indexOf('boom'));return explode(p,'boom',next)
+ }
+ next()
+}
+function receive(p,k,next,heading){
+ let g=game,h=g.hands[p]
+ if(k==='impl'){
+  if(g.up)return explode(p,k,next)
+  g.up=true;g.log='Imploding Kitten flipped'
+  return insert(p,k,'Put it back face up',next)
+ }
+ if(k==='boom'&&!h.includes('streak'))return explode(p,k,next)
+ h.push(k);peek(p,k,next,heading)
+}
+function draw(bottom=false){
+ let g=game,p=g.t,k=bottom?g.deck.pop():g.deck.shift()
+ g.log=bottom?'Drew from bottom':'Drew a card'
+ if(g.take[p]){
+  g.take[p]=false;g.blind[p]=false;g.log='Draw redirected'
+  return peek(p,k,()=>receive(1-p,k,()=>finish(),'Your intercepted card'),'Pass this draw to '+names[1-p])
+ }
+ if(k!=='boom'||g.hands[p].includes('streak'))g.blind[p]=false
+ receive(p,k,()=>finish(),'Your draw')
+}
+function transfer(p,i){
+ let k=takeCard(1-p,i)
+ checkProtection(1-p,()=>receive(p,k,board,'Card received'))
+}
+function steal(p,kind){
+ let g=game,r=1-p,h=g.hands[r]
+ if(g.tower===r&&g.stash.length){
+  g.log='Tower protected the hand'
+  return receive(p,g.stash.pop(),board,'From the Tower')
+ }
+ if(!h.length){g.log='No cards to take';return board()}
+ if(kind==='favor')return choose(r,'Choose a gift','Give one card to '+names[p]+'.',i=>transfer(p,i))
+ if(kind==='pair')return transfer(p,randomIndex(h))
+ let list=ids.filter(k=>!['impl'].includes(k)&&(g.mode===3||!db[k][1].length||db[k][1][0]||g.mode===2&&extras.includes(k)))
+ list.sort((a,b)=>title(a).localeCompare(title(b)))
+ ask('request',p,'Ask for a card','You only get it if your rival has it.',()=>'<select id="want">'+list.map(k=>'<option value="'+k+'">'+title(k)+'</option>').join('')+'</select>',
+ [['Ask',()=>{let k=document.querySelector('#want').value,i=h.indexOf(k);g.log='Asked for '+title(k)
+ if(i<0){g.log='No match';board()}else transfer(p,i)}]])
+}
+function contribute(p,k,step=0){
+ let g=game,v=step?1-p:p
+ if(step===2){if(k==='garbage')shuffle(g.deck);return board()}
+ const next=()=>contribute(p,k,step+1)
+ if(!g.hands[v].length)return next()
+ choose(v,title(k),k==='pot'?'Put one card on top.':'Choose a card to shuffle in.',i=>{
+  let x=takeCard(v,i);g.deck.unshift(x)
+  let done=()=>checkProtection(v,next)
+  if(g.blind[v])peek(v,x,done,'Your contribution')
+  else done()
+ })
+}
+function bark(p){
+ let g=game,r=1-p,h=g.hands
+ g.last='bark'
+ if(g.bark!==-1){let target=g.bark===p?r:g.bark;g.bark=-1;return explode(target,'bark',board)}
+ for(let q of [p,r])if(h[q].includes('bark')){
+  takeCard(q,h[q].indexOf('bark'));return explode(r,'bark',board)
+ }
+ g.bark=p;g.log='Barking Kitten waiting';board()
+}
+function attack(target,n){
+ let g=game;g.left=n+(g.attacked?g.left:0);g.attacked=true;g.t=target;board()
+}
+function look(p,k){
+ let d=game.deck,order=d.slice(0,['five','alter5'].includes(k)?5:3)
+ let edit=!['see','five'].includes(k)
+ const display=()=>'<div class="lineup">'+order.map((x,i)=>card(x,edit?bind(()=>{order.unshift(order.splice(i,1)[0]);render()}):'')).join('')+'</div>'
+ ask('future',p,title(k),'Top card on the left.'+(edit?' Tap a card to move it to the front.':''),display,
+ [[k==='share'?'Pass to rival':'Done',()=>{
+  d.splice(0,order.length,...order)
+  if(k!=='share')return board()
+  edit=false;ask('shared',1-p,'Shared future','Top card on the left.',display,[['Done',board]],true)
+ }]],true)
+}
+function resolve(p,k){
+ let g=game,d=g.deck,r=1-p,h=g.hands[r]
+ g.log=({pair:'Matching pair',trio:'Three of a kind'})[k]||title(k)
+ switch(k){
+ case 'attack':return attack(r,2)
+ case 'personal':return attack(p,3)
+ case 'target':return ask('target',p,'Who takes the turns?','Choose a player for this attack.',()=>card(k),[[names[r],()=>attack(r,2)],['Myself',()=>attack(p,2)]])
+ case 'rev':case 'skip':return finish()
+ case 'super':return finish(true)
+ case 'mix':shuffle(d);break
+ case 'bottom':return draw(true)
+ case 'favor':case 'pair':case 'trio':return steal(p,k)
+ case 'swap':[d[0],d[d.length-1]]=[d[d.length-1],d[0]];break
+ case 'bomb':{
+  let i=d.indexOf('boom');if(i!==-1)d.splice(i,1)
+  shuffle(d);if(i!==-1)d.unshift('boom');return finish()
+ }
+ case 'bury':return insert(p,d.shift(),'Bury this card',()=>finish())
+ case 'see':case 'five':case 'alter':case 'alter5':case 'share':case 'now':return look(p,k)
+ case 'mark':{
+  let avail=h.map((_,i)=>i).filter(i=>!g.marks[r].includes(i))
+  if(avail.length)g.marks[r].push(avail[randomIndex(avail)])
+  break
+ }
+ case 'curse':g.blind[r]=true;break
+ case 'pot':case 'garbage':return contribute(p,k)
+ case 'take':g.take[r]=true;break
+ case 'tower':g.tower=p;break
+ case 'bark':return bark(p)
+ default:throw Error('Unsupported action '+k)
+ }
+ board()
+}
+function reply(p,k,actor=1-p,blocked=false){
+ let g=game,h=g.hands[actor],label=k==='pair'?'Matching pair':k==='trio'?'Three of a kind':title(k)
+ let confirm=()=>{if(blocked){g.log='Play canceled';board()}else resolve(p,k)}
+ let counter=()=>{
+  let i=g.blind[actor]?randomIndex(h):h.indexOf('no')
+  if(i===-1||!h.length)return
+  let x=discard(actor,i)
+  if(x==='no')return reply(p,k,1-actor,!blocked)
+  if(x==='boom')return explode(actor,'boom',confirm)
+  checkProtection(actor,confirm)
+ }
+ let response=()=>{
+  if(g.blind[actor])return ask('blindReply',actor,'Sleepy Spell','Try one random card. Anything except Nope is lost.',()=>card(null),
+   h.length?[['Try blind',counter],['Pass',confirm]]:[['Pass',confirm]])
+  ask('check',actor,h.includes('no')?'Play a Nope?':'No Nope in hand',label,()=>card(h.includes('no')?'no':null),
+   h.includes('no')?[['Nope!',counter],['Pass',confirm]]:[['Continue',confirm]],true)
+ }
+ ask('reply',actor,blocked?'Blocked by Nope':label,blocked?'Another Nope restores '+label+'.':k==='pair'?'Steal one random card.':k==='trio'?'Ask for a specific card.':rule(k),
+ ()=>card(g.last),[[blocked?'Let it stop':'Allow',confirm],['Check Nope',response]])
+}
+function legal(p,keys){
+ let g=game,r=1-p,k=keys[0],n=keys.length
+ if(!n)return 'Pick a card.'
+ if(p!==g.t&&(n!==1||k!=='now'))return 'Only Alter the Future NOW can be played here.'
+ if(n>1){
+  let plain=keys.filter(x=>x!=='wild')
+  if(!keys.every(x=>x===k)&&!plain.every(x=>x===plain[0]&&/^c[0-4]$/.test(x)))return 'Match titles. Feral Cats only match other cats.'
+  if(keys.includes('boom')||keys.includes('streak'))return 'Keep these kittens in your hand.'
+ }else if(['no','safe','streak','boom','wild'].includes(k)||/^c[0-4]$/.test(k))return 'Keep this card or use a matching set.'
+ if(n===1&&k==='bury'&&g.take[p])return 'You can’t Bury a redirected draw.'
+ if(n===1&&k==='take'&&g.take[r])return 'Already waiting for a draw.'
+ if((n>1||k==='favor')&&k!=='bark'&&!g.hands[r].length&&!(g.tower===r&&g.stash.length))return 'No cards to take.'
+ return ''
+}
+function play(p,indices,blind=false){
+ let g=game,keys=indices.map(i=>g.hands[p][i]),k=keys[0],invalid=legal(p,keys)
+ if(invalid&&!blind)return
+ indices.slice().sort((a,b)=>b-a).forEach(i=>discard(p,i))
+ if(invalid){
+  g.log='Lost blind · '+title(k)
+  if(k==='boom')return explode(p,k,board)
+  return checkProtection(p,board)
+ }
+ if(k==='bark')return resolve(p,k)
+ reply(p,keys.length===3?'trio':keys.length===2?'pair':k)
+}
+
+let callbacks=[]
+function bind(fn){callbacks.push(fn);return 'callbacks['+(callbacks.length-1)+']()'}
+const action=(caption,fn,cl='')=>btn(caption,bind(fn),cl)
+const seat=p=>p?' flip':''
+const artKeys=Object.keys(db).filter(k=>k!=='cats')
+function art(k){
+ let i=artKeys.indexOf(k)
+ return '<span class="art" style="background-position:'+((i%6)*20)+'% '+(Math.floor(i/6)*20)+'%"></span>'
+}
+function card(k,click='',picked=false,match=false){
+ let tag=click?'button':'div',idx=artKeys.indexOf(k),color=tint[k]||colors[(idx+1)%5]
+ return `<${tag} class="card ${k?'':'back'} ${picked?'pick':match?'match':''}" style="--c:${color}" aria-label="${k?title(k):'Hidden card'}" ${click?'onclick="'+click+'"':''}>${k?'<b>'+title(k)+'</b>'+art(k):paw}</${tag}>`
+}
+function menu(){
+ phase='menu';show=false;app.scrollTop=0
+ app.innerHTML=`<div class="menu">
+ <div class="logo"><small>Two players &nbsp; ✦ &nbsp; One iPad</small><h1>Pocket Paws</h1></div>
+ <div class="fan">${card('streak')+card('boom')+card('tower')}</div>
+ <div class="options">
+ <div class="row opts">${modes.map((m,i)=>btn(m,'mode='+i+';menu()',mode===i?'chosen':'')).join('')}</div>
+ <p>${['24 in the pile · A shorter first game','35 in the pile · The original deck','35 in the pile · 12 expansion cards','83 in the pile · All three expansions'][mode]}</p>
+ <div class="row">${btn(game?'Resume':'Deal cards',game?'board()':'start()','big gold')}${btn('Rules & counts','guide()','soft')}</div>
+ ${game?btn('Redeal '+modes[mode],'if(confirm(&quot;End this round?&quot;))start()','soft'):''}
+ </div>${scores()}<span id="offline">${offline}</span></div>`
+}
+function zone(p){
+ let g=game,h=g.hands[p],on=g.t===p,n=Math.min(h.length,9)
+ let tags=[g.take[p]?'Draw goes to rival':'',g.blind[p]?'Sleepy Spell':'',g.bark===p?'Barking Kitten':'',g.tower===p?'Tower · '+g.stash.length:'',...g.marks[p].map(i=>'★ '+title(h[i]))].filter(Boolean)
+ let stack=Array.from({length:n},(_,i)=>'<span style="--a:'+((i-(n-1)/2)*5)+'deg">'+card(null)+'</span>').join('')
+ return `<section class="zone${seat(p)} ${on?'active':''}"><div class="controls">
+ <div class="profile"><div class="avatar">${art(p?'c2':'c1')}</div><div><strong>${names[p]}</strong><div>★ ${score[p]} wins</div></div></div>
+ <button class="handFan" aria-label="Open ${names[p]} hand" onclick="openHand(${p})">${stack}<em>${h.length} cards</em></button>
+ <div class="controlsBtns">${btn(g.blind[p]?'Blind hand':'Show hand','openHand('+p+')',on?'gold':'')}${on?btn('Draw','draw()','berry'):''}</div>
+ </div>${tags.length?'<div class="tags">'+tags.join(' &nbsp; • &nbsp; ')+'</div>':''}</section>`
+}
+function notice(p){
+ let g=game,active=g.t===p
+ return `<div class="notice${seat(p)}"><small>${modes[g.mode]} &nbsp; · &nbsp; ${g.deck.length} left</small>
+ <strong>${active?'Your turn':names[g.t]+' to play'}${g.left>1?' ×'+g.left:''}</strong><span>${g.log}</span>
+ ${active?btn('☰ &nbsp; Menu','menu()','mini'):''}</div>`
+}
+function inspect(k){
+ ask('detail',game.t,title(k),rule(k),()=>card(k),[['Back to table',board]])
+}
+function table(){
+ let g=game,up=g.up&&g.deck[0]==='impl'
+ return '<div class="board">'+zone(1)+'<div class="middle">'+notice(1)+'<div class="piles'+seat(g.t)+'"><div class="pile">'+
+ card(up?'impl':null,up?"inspect('impl')":'draw()')+'<label>'+(up?'Face up':'Draw · '+g.deck.length)+'</label></div><div class="pile">'+
+ (g.last?card(g.last,"inspect(game.last)"):'<div class="empty">Discard</div>')+'<label>'+(g.last?'Inspect':'Played')+'</label></div></div>'+notice(0)+'</div>'+zone(0)+'</div>'
+}
+function openHand(p){
+ if(game.blind[p]){
+  let actions=[['Back',board]]
+  if(game.t===p&&game.hands[p].length)actions.unshift(['Play blind',()=>play(p,[randomIndex(game.hands[p])],true)])
+  return ask('blind',p,'Sleepy Spell','Your hand is hidden. Draw safely to wake up. A blind play uses a random card and loses it if it can’t be played.',()=>card('curse'),actions)
+ }
+ viewer=p;phase='hand';show=true;selected=[];focusIndex=0;task=null;render()
+}
+function choose(p,heading,hint,onPick){
+ if(game.blind[p])return ask('chooseBlind',p,heading,'Sleepy Spell · Choose without looking.',()=>card(null),
+ [['Pick at random',()=>onPick(randomIndex(game.hands[p]))]])
+ ask('choose',p,heading,hint,null,[],true)
+ task.onPick=onPick
+}
+function focusCard(i){
+ let grid=app.querySelector('.grid'),y=grid.scrollTop
+ focusIndex=i;render();app.querySelector('.grid').scrollTop=y
+}
+function hand(){
+ let h=game.hands[viewer],i=focusIndex,k=h[i],choice=phase==='choose',active=viewer===game.t
+ let heading=choice?task.heading:active?'Your hand':'Waiting hand'
+ let hint=choice?task.hint:active?'Tap a card to read it.':'You can play Alter the Future NOW between actions.'
+ if(h.length>8)hint+=' Scroll for more cards.'
+ let buttons=''
+ if(k){
+  if(choice)buttons=action('Choose this card',()=>task.onPick(i),'gold')
+  else{
+   if(!legal(viewer,[k]))buttons=action(k==='bark'?'Play Barking Kitten':'Play card',()=>play(viewer,[i]),'gold')
+   if(active&&k!=='bark'){
+    let matches=h.map((_,n)=>n).filter(n=>n!==i&&(h[n]===k||(/^c[0-4]$/.test(k)&&h[n]==='wild'))).sort((a,b)=>(h[a]==='wild')-(h[b]==='wild'))
+    for(let count of [2,3]){
+     let ix=[i,...matches.slice(0,count-1)]
+     if(ix.length===count&&!legal(viewer,ix.map(n=>h[n])))buttons+=action(count===2?'Pair · Steal':'Trio · Ask',()=>play(viewer,ix))
+    }
+   }
+   if(!buttons)buttons='<strong class="passive">'+(active?(k==='no'?'Use when responding':k==='safe'||k==='streak'||k==='boom'?'Works automatically':/^c[0-4]$/.test(k)||k==='wild'?'Find a matching cat':legal(viewer,[k])):'Wait for your turn')+'</strong>'
+  }
+ }
+ return `<section class="hand${seat(viewer)}"><div class="handtop">
+ <div><small>${names[viewer]} &nbsp; · &nbsp; ${h.length} cards</small><h2>${heading}</h2></div>
+ <p>${hint}</p>${btn('Hide',choice?'show=false;render()':'board()','berry')}</div>
+ <div class="handbody"><div class="grid">${h.map((x,n)=>card(x,'focusCard('+n+')',i===n,n!==i&&active&&!choice&&k!=='bark'&&!legal(viewer,[k,x]))).join('')||'<p>No cards left. Hide your hand and draw.</p>'}</div>
+ <aside>${k?card(k)+'<p>'+rule(k)+'</p><div class="row">'+buttons+'</div>':''}</aside></div></section>`
+}
+function render(){
+ callbacks=[];app.scrollTop=0
+ if(phase==='board'){app.innerHTML=table();return}
+ if(phase==='hand'||(phase==='choose'&&show)){app.innerHTML=hand();return}
+ const locked=task.privateView&&!show
+ const reveal=()=>{show=true;focusIndex=0;render()}
+ let actions=locked?action('Reveal',reveal,'gold'):task.actions.map(([name,fn],i)=>action(name,fn,i?'':'gold')).join('')
+ if(task.privateView&&!locked)actions+=btn('Hide','show=false;render()','soft')
+ app.innerHTML=`<div class="screen${seat(viewer)}"><div class="dialog">
+ <small>${names[viewer]} &nbsp; · &nbsp; ${locked?'Private':phase==='won'?'Round over':'Your side'}</small>
+ <h2>${locked?'Ready to peek?':task.heading}</h2>
+ <div class="body">${locked?card(null):task.body()}</div>
+ <p>${locked?'Ask the other player to look away.':task.hint}</p>
+ <div class="row">${actions}</div></div></div>`
+}
+function hideSecrets(){
+ if(phase==='hand')board()
+ else if(task?.privateView&&show){show=false;render()}
+}
+window.addEventListener('blur',hideSecrets)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSecrets()})
+
 function guide(){
  app.innerHTML=`<div class="guide"><div class="row"><h2>Rules & card counts</h2>${btn('Back','menu()','dark')}</div>
  <div class="rules"><p><b>At the table</b> · Sit across the long edges in landscape, Eli at the top. Shield your side or ask the other player to look away before revealing cards. Tap Hide when finished. A shared screen can’t block someone’s view.</p>
  <p><b>On your turn</b> · Play any number of actions, then draw once to finish. You can draw straight away. A pair with the same title steals at random. Three matching cards let you request a specific card, with no reward if it’s missing. A Nope cancels a play, and another Nope restores it.</p>
- <p><b>Two players</b> · Set aside all six Defuses and four Exploding Kittens. Give each player one Defuse. Shuffle two more Defuses into the 46 other cards, deal seven each, then shuffle one kitten into the pile of 34. Quick removes 11 random cards before adding the kitten. A Defuse is used automatically. Secretly choose where to put the kitten back. Last player standing wins.</p>
- <p><b>Mix</b> · Our house deck swaps 12 random non-Defuse cards before dealing for two Feral Cats and one each of Reverse, Super Skip, Targeted Attack, Draw from the Bottom, See ×5, Alter ×3, Swap, Catomic Bomb, Share and Bury. Other expansion effects below are for physical play.</p>
+ <p><b>Classic</b> · Set aside all six Defuses and four Exploding Kittens. Give each player one Defuse. Shuffle two more Defuses into the 46 other cards, deal seven each, then shuffle one kitten into the pile of 34. Quick removes 11 random cards before adding the kitten. A Defuse is used automatically. Secretly choose where to put the kitten back. Last player standing wins.</p>
+ <p><b>Mix</b> · Our house deck swaps 12 random non-Defuse cards before dealing for two Feral Cats and one each of Reverse, Super Skip, Targeted Attack, Draw from the Bottom, See ×5, Alter ×3, Swap, Catomic Bomb, Share and Bury. </p>
+ <p><b>All In</b> · All three expansions with a single base deck. You start with eight cards each. Six cards go under the Tower, and 83 go in the pile including one Exploding and one Imploding Kitten. We reserve duplicate cards for the Tower so you can play every effect. A face-up Imploding Kitten shows when it reaches the top.</p>
+ <p><b>Your hand</b> · Tap a picture to enlarge it. Pair and Trio automatically use matching cards, including Feral Cats when needed. Tap a Feral Cat to read about it, then choose the other cat to use the wild card. You can inspect the discard pile from the active side. To play Alter the Future NOW out of turn, open your hand between actions before the other player draws.</p>
+ <p><b>House rules</b> · Sleepy Spell is the family version of Curse. Blind picks and blind Defuses are random. A blind Nope attempt risks one card. If I’ll Take That redirects a draw, the recipient resolves it, including an Imploding Kitten. A matched pair steals randomly even if a card is marked. The Tower redirects steals until its stash runs out. A Targeted Attack may target either player.</p>
  <p><b>Special setups</b> · With Streaking use two Exploding Kittens for two players. With both Streaking and Imploding use one Exploding and one Imploding. The Imploding two-player variant also uses one of each. Recipes uses its own recipe lists.</p></div>
  <p>Each column is a complete box inventory. Original and NSFW have the same counts, shown once as Base. The five matching families here are Toast, Moon, Berry, Mint and Cloud. Recipes has four families. A × number in a name describes an effect.</p>
  <div class="row"><input id="q" placeholder="Find a card" aria-label="Find a card" oninput="filterRows()"><select aria-label="Box" id="box" onchange="filterRows()"><option value="-1">All boxes</option>${['Base · either edition','Imploding','Streaking','Barking','Recipes for Disaster'].map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')}</select></div>
@@ -97,178 +493,9 @@ function filterRows(){
  let query=document.querySelector('#q').value.toLowerCase(),i=+document.querySelector('#box').value
  document.querySelector('#rows').innerHTML=Object.values(db).filter(([n,c,r])=>c.length&&(i<0||c[i])&&(n+' '+r).toLowerCase().includes(query)).map(([n,c,r])=>'<tr><td><b>'+n+'</b><p>'+r+'</p></td>'+c.map(x=>'<td>'+(x||'–')+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="6">No matching cards</td></tr>'
 }
-let show=false,selected=[],pending,phase,viewer,msg='',future=[],secret=''
-const extras=['wild','wild','rev','super','target','bottom','five','alter','swap','bomb','share','bury']
-function shuffle(a){
- for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
- return a
-}
-function start(){
- let deck=[]
- for(let [k,[,c]] of Object.entries(db))if(c[0]&&!['safe','boom','cats'].includes(k))deck.push(...Array(c[0]).fill(k))
- families.forEach((_,i)=>deck.push(...Array(4).fill('c'+i)))
- if(mode===2)shuffle(deck).splice(0,12,...extras)
- shuffle(deck);deck.push('safe','safe');shuffle(deck)
- let hands=[0,1].map(()=>['safe',...deck.splice(0,7)])
- if(mode===0)deck.splice(0,11)
- deck.push('boom');shuffle(deck)
- game={deck,hands,t:Math.random()<.5?0:1,left:1,attacked:false,last:null,log:'First turn',mixed:mode===2}
- board()
-}
-function go(p,v=game.t){phase=p;viewer=v;selected=[];show=false;msg='';render()}
-function board(){go('board')}
-function finish(all=false){
- if(all||--game.left===0){game.left=1;game.attacked=false;game.t=1-game.t}
- board()
-}
-function orient(p){return p?' flip':''}
-function zone(p){
- let g=game,active=g.t===p,h=g.hands[p],seen=active&&show
- let hint='Shield your cards when you peek'
- if(seen){
- let keys=selected.map(i=>h[i])
- hint=keys.length===0?'Choose one action, a matching pair or three of a kind':keys.length===1?db[keys[0]][2]:keys.length===2?'Matching pair · Steal a random card':'Matching trio · Request a card'
- }
- return `<div class="zone${orient(p)} ${active?'active':''}">
- <div class="row"><b>${names[p]} · ${h.length} cards</b>
- ${active?btn(seen?'Hide':'Show hand','toggle()','soft')+(seen&&selected.length?btn('Play '+selected.length,'play()','gold'):btn('Draw','draw(false)','gold')): '<span class="muted">Waiting for '+names[g.t]+'</span>'}</div>
- <div class="strip">${h.map((k,i)=>card(seen?k:null,seen?'selectCard('+i+')':'',seen&&selected.includes(i))).join('')||'Empty hand'}</div>
- <div class="muted ${msg&&active?'error':''}">${active?msg||hint:'★ '+score[p]+' wins'}</div></div>`
-}
-function render(){
- if(!game)return menu();app.scrollTop=0
- let g=game,t=g.t,h=g.hands[viewer],v=viewer
- if(phase==='board'){
- let note=p=>`<div class="notice${orient(p)}"><div class="tag">${p===t?'Your turn':names[t]+' to play'}${g.left>1?' · '+g.left+' left':''}</div><div>${g.log}</div>${p===t?btn('Menu','openMenu()','soft'):'<small>'+g.deck.length+' in pile</small>'}</div>`
- app.innerHTML=`<div class="board">${zone(1)}<div class="middle">${note(1)}<div class="row${orient(t)}">${card(null)}${g.last?card(g.last):'<small>Discard</small>'}</div>${note(0)}</div>${zone(0)}</div>`
- return
- }
- let content='',head='',action='',hint=''
- switch(phase){
- case 'reply':
- head=pending.block?'Action blocked':'Allow this play?'
- content=show?'':card(g.last)
- hint=pending.label+' · '+(pending.block?'Another Nope restores it.':'A Nope stops it.')
- action=btn('Check hand','show=!show;render()','soft')+btn(pending.block?'Let it stop':'Allow','accept()','gold')
- if(show){content+='<div class="strip">'+h.map(k=>card(k)).join('')+'</div>';action+=(h.includes('no')?btn('Nope!','nope()'):'<b>No Nope in hand</b>')}
- break
- case 'give':
- head='Choose a gift';hint='Give one card to '+names[t]+'.'
- if(show)content='<div class="strip">'+h.map((k,i)=>card(k,'transfer('+i+')')).join('')+'</div>'
- action=btn(show?'Hide':'Show hand','show=!show;render()','gold');break
- case 'request':
- head='Ask for one card';hint='If your rival has it, it’s yours.'
- content='<select id="want">'+[...['safe','attack','skip','favor','no','mix','see','c0','c1','c2','c3','c4'],...(g.mixed?[...new Set(extras)]:[])].map(k=>'<option value="'+k+'">'+db[k][0]+'</option>').join('')+'</select>'
- action=btn('Ask','requestCard()','gold');break
- case 'reveal':
- head='Private peek';hint=show?db[secret][2]:'Ask the other player to look away.'
- content=card(show?secret:null)
- action=btn(show?'Hide':'Reveal','show=!show;render()','soft')+btn('Continue','afterPeek()','gold');break
- case 'future':case 'shared':
- head=phase==='shared'?'Shared future':'Look ahead'
- let edit=phase==='future'&&['alter','share'].includes(pending.k)
- hint=show?'Top card on the left.'+(edit?' Tap a card to move it to the front.':''):'Ask the other player to look away.'
- content='<div class="strip">'+future.map((k,i)=>card(show?k:null,show&&edit?'moveFront('+i+')':'')).join('')+'</div>'
- action=btn(show?'Hide':'Reveal','show=!show;render()','soft')+btn(edit&&pending.k==='share'?'Pass to rival':'Done','doneFuture()','gold');break
- case 'insert':
- head=secret==='boom'&&g.last==='safe'?'Defused!':'Bury a card'
- hint='Choose a secret position. Shield the screen first.'
- if(show)content=card(secret)+'<select id="pos">'+Array.from({length:g.deck.length+1},(_,i)=>'<option value="'+i+'">'+(i===0?'Top':i===g.deck.length?'Bottom':'Position '+(i+1))+'</option>').join('')+'</select>'
- action=show?btn('Put it back','insert()','gold'):btn('Choose privately','show=true;render()','gold')
- break
- case 'won':
- head=names[v]+(v?' wins!':' win!');content=card('boom')+scores();hint='The kitten got '+(v?'you':'Eli')+'!'
- action=btn('Menu','game=null;menu()','soft')+btn('Rematch','start()','gold');break
- }
- app.innerHTML=`<div class="screen${orient(v)}"><small class="tag">${names[v]} · ${phase==='won'?'Round over':'Your side'}</small><h2>${head}</h2>${content}<p>${hint}</p><div class="row">${action}</div></div>`
-}
-function openMenu(){show=false;selected=[];menu()}
-function toggle(){show=!show;selected=[];msg='';render()}
-function selectCard(i){
- let strip=app.querySelector('.active .strip'),x=strip.scrollLeft
- msg='';if(selected.includes(i))selected=selected.filter(j=>j!==i);else if(selected.length<3)selected.push(i)
- render();app.querySelector('.active .strip').scrollLeft=x
-}
-function warn(s){msg=s;render()}
-function play(){
- let g=game,h=g.hands[g.t],keys=selected.map(i=>h[i]),k=keys[0],n=keys.length
- if(n===1&&['safe','no','wild','c0','c1','c2','c3','c4'].includes(k))return warn('Use this in a matching set or wait for its special effect.')
- if(n>1&&!keys.every(x=>x===k)){
- let ordinary=keys.filter(x=>x!=='wild')
- if(!ordinary.every(x=>x===ordinary[0]&&/^c[0-4]$/.test(x)))return warn('Match the titles. Feral Cats can only stand in for cats.')
- }
- if((n>1||k==='favor')&&!g.hands[1-g.t].length)return warn('Your rival has no cards.')
- selected.sort((a,b)=>b-a).forEach(i=>h.splice(i,1))
- g.last=k
- pending={k,n,block:false,label:n===1?db[k][0]:n===2?'Pair · random steal':'Trio · request a card'}
- go('reply',1-g.t)
-}
-function nope(){
- let h=game.hands[viewer]
- if(!h.includes('no'))return
- h.splice(h.indexOf('no'),1);game.last='no';pending.block=!pending.block;go('reply',1-viewer)
-}
-function accept(){
- let g=game,t=g.t,d=g.deck,r=g.hands[1-t],{k,n,label,block}=pending
- g.log=block?'Play canceled':label
- if(block)return board()
- if(n===2)return transfer(Math.floor(Math.random()*r.length))
- if(n===3)return go('request')
- switch(k){
- case 'attack':case 'target':g.left=g.attacked?g.left+2:2;g.attacked=true;g.t=1-t;return board()
- case 'skip':case 'rev':return finish()
- case 'super':return finish(true)
- case 'mix':shuffle(d);break
- case 'favor':return go('give',1-t)
- case 'bottom':return draw(true)
- case 'swap':[d[0],d[d.length-1]]=[d[d.length-1],d[0]];break
- case 'bomb':d.splice(d.indexOf('boom'),1);shuffle(d);d.unshift('boom');return finish()
- case 'bury':secret=d.shift();return go('insert')
- case 'five':case 'see':case 'alter':case 'share':
- future=d.slice(0,k==='five'?5:3);return go('future')
- }
- board()
-}
-function moveFront(i){future.unshift(future.splice(i,1)[0]);render()}
-function doneFuture(){
- if(phase==='future'){
- game.deck.splice(0,future.length,...future)
- if(pending.k==='share')return go('shared',1-game.t)
- }
- board()
-}
-function requestCard(){
- let k=document.querySelector('#want').value,i=game.hands[1-game.t].indexOf(k)
- game.log='Asked for '+db[k][0]
- if(i<0){game.log='No match';return board()}
- transfer(i)
-}
-let drawn=false
-function transfer(i){
- let g=game;secret=g.hands[1-g.t].splice(i,1)[0];g.hands[g.t].push(secret);drawn=false;go('reveal')
-}
-function draw(bottom){
- let g=game,h=g.hands[g.t];secret=bottom?g.deck.pop():g.deck.shift()
- if(secret==='boom'){
- if(!h.includes('safe')){
- let winner=1-g.t;score[winner]++;try{localStorage.pawsScore=JSON.stringify(score)}catch{}
- return go('won',winner)
- }
- h.splice(h.indexOf('safe'),1);g.last='safe';g.log='Kitten defused';return go('insert')
- }
- h.push(secret);drawn=true;g.log=bottom?'Drew from bottom':'Drew a card';go('reveal')
-}
-function afterPeek(){drawn?finish():board()}
-function insert(){game.deck.splice(+document.querySelector('#pos').value,0,secret);finish()}
-function hideSecrets(){
- if(!game||!show)return
- show=false;selected=[];msg='';render()
-}
-window.addEventListener('blur',hideSecrets)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSecrets()})
 function offlineLabel(s){offline=s;let el=document.querySelector('#offline');if(el)el.textContent=s}
 menu()
-if(location.protocol==='file:')offlineLabel('Self-contained copy · No connection needed')
+if(location.protocol==='file:')offlineLabel('Local copy · No connection needed')
 else if('serviceWorker' in navigator)navigator.serviceWorker.register('./worker.js').then(()=>navigator.serviceWorker.ready).then(()=>offlineLabel('Ready offline · Save to Home Screen')).catch(()=>offlineLabel('Offline storage unavailable in this browser'))
 else offlineLabel('Keep this page open to play offline')
 </script></body></html>

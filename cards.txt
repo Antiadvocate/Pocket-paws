@@ -10,7 +10,7 @@ cats|Matching cats|K000G|Five families in either base box, four in Recipes. Four
 impl|Imploding Kitten|01004|First draw puts it back face up wherever you choose. Drawing it face up loses the game, even with a Defuse.
 wild|Feral Cat|04006|Stands in for any matching cat. It cannot stand in for an action.
 rev|Reverse|04005|Normally reverses direction. With two players it works like one Skip.
-target|Targeted Attack ×2|03004|Choose who receives the attack. With two players this has the same effect as Attack.
+target|Targeted Attack ×2|03004|Choose either player, even yourself. They take two turns, plus any remaining attacks.
 bottom|Draw from the Bottom|04003|End one turn by drawing the bottom card instead of the top one.
 alter|Alter the Future ×3|04003|Privately reorder the top three cards and return them to the top.
 streak|Streaking Kitten|00101|Hold one Exploding Kitten safely while you have this card. Losing this protection triggers the explosion. It cannot protect against an Imploding Kitten.
