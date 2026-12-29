@@ -1,0 +1,274 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pocket Paws</title><meta name="theme-color" content="#143e3c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px/1.35 ui-rounded,"Trebuchet MS",system-ui,sans-serif;color:#153639;background:#103e3b;overscroll-behavior:none}
+#app{height:100vh;height:100dvh;overflow:auto;background:radial-gradient(ellipse at center,#27675b,transparent 85%),radial-gradient(#ffffff0c 1px,transparent 1.4px) 0 0/14px 14px;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button,input,select{font:inherit;color:inherit;border-radius:14px;padding:10px 17px;border:0;background:#fffaeb;font-weight:800;min-height:45px;touch-action:manipulation}
+button{cursor:pointer;box-shadow:0 3px 0 #052e31;transition:transform .12s}button:active{transform:translateY(2px)}button:disabled{opacity:.5}
+h1,h2,p{margin:0}h1{font-size:clamp(42px,8vw,84px);line-height:1;letter-spacing:-.065em;font-weight:1000}h2{font-size:clamp(21px,3vw,32px);letter-spacing:-.035em}
+.gold,.chosen{background:#ffcd54}button{color:#153639}.soft{background:#ffffff16;color:#fff7df;box-shadow:inset 0 0 0 1px #fff6}.dark{background:#153639;color:#fff7df}
+.row,.col,.menu,.zone,.middle,.screen{display:flex;align-items:center;justify-content:center;gap:12px}
+.col,.menu,.zone,.screen{flex-direction:column}.menu,.screen{min-height:100%;text-align:center;color:#fff9e8}.menu{gap:18px}
+small,.label{font-size:12px;letter-spacing:.13em;font-weight:900;text-transform:uppercase}
+.fan{height:min(29vh,240px);position:relative;display:flex;align-items:end;justify-content:center;margin-bottom:6px}
+.fan .card{width:min(21vh,174px);font-size:clamp(13px,2.4vh,21px);margin:0 -12px;box-shadow:0 8px 12px #03232266}
+.fan .card:first-child{transform:rotate(-15deg) translateY(8px)}.fan .card:last-child{transform:rotate(15deg) translateY(8px)}.fan .card:nth-child(2){transform:translateY(-8px);z-index:1}
+.card{display:inline-flex;position:relative;flex:none;flex-direction:column;align-items:center;justify-content:space-around;width:min(10.6vw,14.2vh);aspect-ratio:.725;border:4px solid #fff6df;border-radius:11px;background:var(--c);color:#172e33;line-height:1.04;padding:3px;box-shadow:0 3px 0 #102f31;font-size:clamp(11px,1.65vh,17px);font-weight:1000;text-align:center;vertical-align:middle}
+.card svg{width:100%;height:69%}.card b{display:flex;flex:1;align-items:center;justify-content:center;letter-spacing:-.035em}
+.back{background:repeating-linear-gradient(45deg,#254568 0 7px,#2b5075 7px 14px);border-color:#ffecc1;color:#ffd069}.back svg{width:76%}
+.card.pick{outline:4px solid #ffd65f;transform:translateY(-6px)}
+.opts{padding:5px;gap:4px;background:#0c3233;border-radius:17px}.opts button:not(.chosen){background:none;color:#fcf5db;box-shadow:none}
+.big{font-size:21px;padding:14px 40px}.muted{color:#c2e1d6;font-size:14px}.guide{background:#fff8e8;max-width:980px;margin:auto;padding:clamp(15px,3vw,34px);border-radius:22px}
+.guide .row{justify-content:space-between;flex-wrap:wrap}.guide p{margin:12px 0}.guide input,.guide select{border:1px solid #15363955;max-width:100%}.guide a{color:#126359;display:inline-block;padding:6px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:10px 6px;border-bottom:1px solid #15363922;text-align:center}td:first-child,th:first-child{text-align:left;width:51%}th{background:#153639;color:white;font-size:13px}td p{font-size:14px;margin:3px 0!important}tfoot{font-weight:900;background:#ffdc7a}.scroll{overflow:auto}
+.board{height:100%;display:grid;grid-template-rows:39% 22% 39%;color:#fff8e4;text-align:center}.flip{transform:rotate(180deg)}.zone{min-height:0;gap:6px;position:relative}.zone.active{background:#ffffff0a;border-radius:20px}
+.strip{display:flex;align-items:center;gap:7px;max-width:100%;overflow:auto;flex:none;padding:12px 8px 6px;scrollbar-width:none;min-height:0}
+.strip .card:first-child{margin-left:auto}.strip .card:last-child{margin-right:auto}
+.zone .row{gap:9px}.zone .row button{padding:9px 14px}
+.middle{border-block:1px dashed #fff6;gap:4vw;position:relative}.middle .card{width:min(9vw,13vh);font-size:clamp(11px,1.5vh,16px)}.middle .card.back{box-shadow:0 4px #254568,0 6px #fff4d3}
+.notice{width:27vw;font-weight:800;font-size:clamp(14px,2.3vh,21px)}.notice button{margin-top:6px;font-size:14px}
+.sheet{max-width:98%;padding:12px 20px;background:#103e3b;border:1px solid #91b9a5;border-radius:16px}
+.screen .card{width:min(15vw,23vh);font-size:clamp(14px,2.4vh,23px)}.screen{gap:18px}.screen p{max-width:560px}.screen .row{flex-wrap:wrap}
+.error{color:#ffdc76;font-weight:800}.score{display:flex;gap:24px;justify-content:center}.tag{color:#ffdc76}.rules{font-size:15px;background:#eee7d5;padding:2px 16px;border-radius:14px;margin:14px 0}
+@media(max-height:680px){.menu{gap:11px}.zone{gap:2px}.zone .row button,.notice button{min-height:40px;padding:6px 10px}.strip{padding-top:9px}.zone .card{width:13vh}.zone .muted{font-size:12px}.middle .card{width:12vh}}
+@media(max-width:760px){.row{gap:5px}button{padding:9px}.notice{width:29vw}.zone .row{gap:5px}.zone .row button{padding:8px}.zone .card{width:14vw}.menu p{max-width:96%}.guide{font-size:14px}}
+</style></head><body><main id="app"></main><script>
+const db=CARD_DATA,app=document.querySelector('#app'),names=['You','Eli']
+const captions=['I landed butter-side up!','One small step for a kitten.','Caught red-pawed!','I grew this hat myself.','Forecast calls for naps.']
+const families=['Toast Cat','Moon Cat','Berry Cat','Mint Cat','Cloud Cat']
+families.forEach((n,i)=>db['c'+i]=[n,[],captions[i]+' Match this cat to steal.'])
+const colors=['#ffbd79','#bdb2ff','#ffa9b9','#8de0be','#9cd8f7']
+const tint={boom:'#ff8160',safe:'#a6e48a',attack:'#ffbd56',no:'#ff9f99',mix:'#c3b3ff',see:'#ffafcd',skip:'#88d7f1',favor:'#f4ce8c',wild:'#ffe072'}
+const badge={boom:'✹',safe:'♥',attack:'×2',skip:'➜',mix:'⤨',see:'3',favor:'♥',no:'!',super:'➜',rev:'↶',bottom:'↓',target:'×2',wild:'?',swap:'↕',five:'5',alter:'↻',share:'3',bomb:'✹',c0:'▰',c1:'☾',c2:'♥',c3:'✿',c4:'☁'}
+function cat(k){
+ let i=Object.keys(db).indexOf(k),fur=['#ffad44','#fff6df','#fa9469','#7dd2cb','#fff6df'][i%5],ink='#162e34',wink=i%3===2
+ return `<svg viewBox="0 0 120 113" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+ <circle cx="60" cy="62" r="46" fill="#fff9e5" opacity=".55" stroke="none"/>
+ <g transform="rotate(${(i%5-2)*5} 60 70)">
+ <path d="M17 60 L15 21 Q16 12 24 17 L46 34 Q60 30 74 34 L97 16 Q105 12 105 21 L103 61 Q119 103 60 104 Q1 103 17 60Z" fill="${fur}"/>
+ <path d="M23 45L23 26L38 39M82 39L98 25L97 46" stroke="none" fill="#ff8583"/>
+ <path d="M50 36l4 10 5-11 5 10 5-10" stroke="none" fill="${ink}" opacity=".45"/>
+ <ellipse cx="60" cy="81" rx="27" ry="18" fill="#fff9e5" stroke="none"/>
+ <path d="M55 72h10l-5 5zM60 78q-6 11-13 3m13-3q6 11 13 3" fill="${ink}" stroke-width="3"/>
+ ${[38,82].map(x=>wink&&x===82?`<path d="M75 65q7-10 14 0"/>`:`<circle cx="${x}" cy="62" r="8" fill="${ink}"/><circle cx="${x-2}" cy="59" r="3" stroke="none" fill="white"/>`).join('')}
+ <path d="M5 70l18 4M8 86l16-5m91-11l-18 4m15 12l-16-5" stroke-width="3"/>
+ <path d="M29 76h6m50 0h6" stroke="#f77f71" stroke-width="5"/></g>
+ <circle cx="91" cy="23" r="19" fill="#fff7dc" stroke-width="3"/>
+ <text x="91" y="30" font-family="system-ui" font-size="21" font-weight="900" text-anchor="middle" stroke="none" fill="${ink}">${badge[k]||'★'}</text></svg>`
+}
+db.curse[0]='Sleepy Spell (Curse)'
+const paw='<svg viewBox="0 0 100 100" fill="currentColor"><ellipse cx="18" cy="40" rx="10" ry="14" transform="rotate(-25 18 40)"/><ellipse cx="39" cy="24" rx="10" ry="15"/><ellipse cx="63" cy="24" rx="10" ry="15"/><ellipse cx="83" cy="41" rx="10" ry="14" transform="rotate(25 83 41)"/><path d="M19 73Q50 11 81 73Q89 97 52 85Q12 97 19 73"/></svg>'
+function card(k,click='',picked=false){
+ let title=k?db[k][0]:'Hidden card',tag=click?'button':'div'
+ return `<${tag} class="card ${!k?'back':''} ${picked?'pick':''}" style="--c:${tint[k]||colors[Object.keys(db).indexOf(k)%5]}" aria-label="${title}" ${click?'onclick="'+click+'"':''}>${k?cat(k)+'<b>'+title+'</b>':paw}</${tag}>`
+}
+function btn(title,fn,cl=''){return `<button class="${cl}" onclick="${fn}">${title}</button>`}
+let score=[0,0],mode=0,offline='Checking offline access…',game=null
+try{score=JSON.parse(localStorage.pawsScore||'[0,0]')}catch{}
+function scores(){return `<div class="score"><b>You · ${score[0]}</b><span class="tag">★</span><b>Eli · ${score[1]}</b></div>`}
+const modes=['Quick','Classic','Mix']
+function menu(){
+ app.innerHTML=`<div class="menu"><small class="tag">Two players &nbsp; ✦ &nbsp; One iPad</small><h1>Pocket Paws</h1>
+ <div class="fan">${card('skip')+card('boom')+card('safe')}</div>
+ <div class="row opts">${modes.map((m,i)=>btn(m,'mode='+i+';menu()',mode===i?'chosen':'')).join('')}</div>
+ <p>${['24 in the pile · A shorter first game','35 in the pile · All five cat families','35 in the pile · 12 expansion cards mixed in'][mode]}</p>
+ <div class="row">${btn(game?'Resume':'Deal cards',game?'render()':'start()','big gold')}${btn('Rules & counts','guide()','soft')}</div>
+ ${game?btn('End round and redeal','if(confirm(\'End this round?\'))start()','soft'):''}
+ ${scores()}<span id="offline" class="muted">${offline}</span></div>`
+}
+function guide(){
+ app.innerHTML=`<div class="guide"><div class="row"><h2>Rules & card counts</h2>${btn('Back','menu()','dark')}</div>
+ <div class="rules"><p><b>At the table</b> · Sit across the long edges in landscape, Eli at the top. Shield your side or ask the other player to look away before revealing cards. Tap Hide when finished. A shared screen can’t block someone’s view.</p>
+ <p><b>On your turn</b> · Play any number of actions, then draw once to finish. You can draw straight away. A pair with the same title steals at random. Three matching cards let you request a specific card, with no reward if it’s missing. A Nope cancels a play, and another Nope restores it.</p>
+ <p><b>Two players</b> · Set aside all six Defuses and four Exploding Kittens. Give each player one Defuse. Shuffle two more Defuses into the 46 other cards, deal seven each, then shuffle one kitten into the pile of 34. Quick removes 11 random cards before adding the kitten. A Defuse is used automatically. Secretly choose where to put the kitten back. Last player standing wins.</p>
+ <p><b>Mix</b> · Our house deck swaps 12 random non-Defuse cards before dealing for two Feral Cats and one each of Reverse, Super Skip, Targeted Attack, Draw from the Bottom, See ×5, Alter ×3, Swap, Catomic Bomb, Share and Bury. Other expansion effects below are for physical play.</p>
+ <p><b>Special setups</b> · With Streaking use two Exploding Kittens for two players. With both Streaking and Imploding use one Exploding and one Imploding. The Imploding two-player variant also uses one of each. Recipes uses its own recipe lists.</p></div>
+ <p>Each column is a complete box inventory. Original and NSFW have the same counts, shown once as Base. The five matching families here are Toast, Moon, Berry, Mint and Cloud. Recipes has four families. A × number in a name describes an effect.</p>
+ <div class="row"><input id="q" placeholder="Find a card" aria-label="Find a card" oninput="filterRows()"><select aria-label="Box" id="box" onchange="filterRows()"><option value="-1">All boxes</option>${['Base · either edition','Imploding','Streaking','Barking','Recipes for Disaster'].map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')}</select></div>
+ <p>Impl = Imploding · Str = Streaking · Bark = Barking · RFD = Recipes for Disaster</p>
+ <div class="scroll"><table><thead><tr><th>Card & effect</th><th>Base</th><th>Impl</th><th>Str</th><th>Bark</th><th>RFD</th></tr></thead><tbody id="rows"></tbody><tfoot><tr><td>Full box</td><td>56</td><td>20</td><td>15</td><td>20</td><td>121</td></tr></tfoot></table></div>
+ <p><b>Publisher’s instructions</b> · Online links for the full rules. The summaries above work offline.</p>
+ ${['rules-kittens','rules-imploding-kittens','rules-streaking-kittens','rules-barking-kittens','rules-recipes-for-disaster'].map((u,i)=>'<a target="_blank" rel="noopener" href="https://www.explodingkittens.com/pages/'+u+'">'+['Original','Imploding','Streaking','Barking','Recipes'][i]+'</a>').join(' ')}
+ <p>Independent family adaptation using original illustrations. Inspired by the cards you supplied.</p>${btn('Back','menu()','dark')}</div>`
+ filterRows();app.scrollTop=0
+}
+function filterRows(){
+ let query=document.querySelector('#q').value.toLowerCase(),i=+document.querySelector('#box').value
+ document.querySelector('#rows').innerHTML=Object.values(db).filter(([n,c,r])=>c.length&&(i<0||c[i])&&(n+' '+r).toLowerCase().includes(query)).map(([n,c,r])=>'<tr><td><b>'+n+'</b><p>'+r+'</p></td>'+c.map(x=>'<td>'+(x||'–')+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="6">No matching cards</td></tr>'
+}
+let show=false,selected=[],pending,phase,viewer,msg='',future=[],secret=''
+const extras=['wild','wild','rev','super','target','bottom','five','alter','swap','bomb','share','bury']
+function shuffle(a){
+ for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ return a
+}
+function start(){
+ let deck=[]
+ for(let [k,[,c]] of Object.entries(db))if(c[0]&&!['safe','boom','cats'].includes(k))deck.push(...Array(c[0]).fill(k))
+ families.forEach((_,i)=>deck.push(...Array(4).fill('c'+i)))
+ if(mode===2)shuffle(deck).splice(0,12,...extras)
+ shuffle(deck);deck.push('safe','safe');shuffle(deck)
+ let hands=[0,1].map(()=>['safe',...deck.splice(0,7)])
+ if(mode===0)deck.splice(0,11)
+ deck.push('boom');shuffle(deck)
+ game={deck,hands,t:Math.random()<.5?0:1,left:1,attacked:false,last:null,log:'First turn',mixed:mode===2}
+ board()
+}
+function go(p,v=game.t){phase=p;viewer=v;selected=[];show=false;msg='';render()}
+function board(){go('board')}
+function finish(all=false){
+ if(all||--game.left===0){game.left=1;game.attacked=false;game.t=1-game.t}
+ board()
+}
+function orient(p){return p?' flip':''}
+function zone(p){
+ let g=game,active=g.t===p,h=g.hands[p],seen=active&&show
+ let hint='Shield your cards when you peek'
+ if(seen){
+ let keys=selected.map(i=>h[i])
+ hint=keys.length===0?'Choose one action, a matching pair or three of a kind':keys.length===1?db[keys[0]][2]:keys.length===2?'Matching pair · Steal a random card':'Matching trio · Request a card'
+ }
+ return `<div class="zone${orient(p)} ${active?'active':''}">
+ <div class="row"><b>${names[p]} · ${h.length} cards</b>
+ ${active?btn(seen?'Hide':'Show hand','toggle()','soft')+(seen&&selected.length?btn('Play '+selected.length,'play()','gold'):btn('Draw','draw(false)','gold')): '<span class="muted">Waiting for '+names[g.t]+'</span>'}</div>
+ <div class="strip">${h.map((k,i)=>card(seen?k:null,seen?'selectCard('+i+')':'',seen&&selected.includes(i))).join('')||'Empty hand'}</div>
+ <div class="muted ${msg&&active?'error':''}">${active?msg||hint:'★ '+score[p]+' wins'}</div></div>`
+}
+function render(){
+ if(!game)return menu();app.scrollTop=0
+ let g=game,t=g.t,h=g.hands[viewer],v=viewer
+ if(phase==='board'){
+ let note=p=>`<div class="notice${orient(p)}"><div class="tag">${p===t?'Your turn':names[t]+' to play'}${g.left>1?' · '+g.left+' left':''}</div><div>${g.log}</div>${p===t?btn('Menu','openMenu()','soft'):'<small>'+g.deck.length+' in pile</small>'}</div>`
+ app.innerHTML=`<div class="board">${zone(1)}<div class="middle">${note(1)}<div class="row${orient(t)}">${card(null)}${g.last?card(g.last):'<small>Discard</small>'}</div>${note(0)}</div>${zone(0)}</div>`
+ return
+ }
+ let content='',head='',action='',hint=''
+ switch(phase){
+ case 'reply':
+ head=pending.block?'Action blocked':'Allow this play?'
+ content=show?'':card(g.last)
+ hint=pending.label+' · '+(pending.block?'Another Nope restores it.':'A Nope stops it.')
+ action=btn('Check hand','show=!show;render()','soft')+btn(pending.block?'Let it stop':'Allow','accept()','gold')
+ if(show){content+='<div class="strip">'+h.map(k=>card(k)).join('')+'</div>';action+=(h.includes('no')?btn('Nope!','nope()'):'<b>No Nope in hand</b>')}
+ break
+ case 'give':
+ head='Choose a gift';hint='Give one card to '+names[t]+'.'
+ if(show)content='<div class="strip">'+h.map((k,i)=>card(k,'transfer('+i+')')).join('')+'</div>'
+ action=btn(show?'Hide':'Show hand','show=!show;render()','gold');break
+ case 'request':
+ head='Ask for one card';hint='If your rival has it, it’s yours.'
+ content='<select id="want">'+[...['safe','attack','skip','favor','no','mix','see','c0','c1','c2','c3','c4'],...(g.mixed?[...new Set(extras)]:[])].map(k=>'<option value="'+k+'">'+db[k][0]+'</option>').join('')+'</select>'
+ action=btn('Ask','requestCard()','gold');break
+ case 'reveal':
+ head='Private peek';hint=show?db[secret][2]:'Ask the other player to look away.'
+ content=card(show?secret:null)
+ action=btn(show?'Hide':'Reveal','show=!show;render()','soft')+btn('Continue','afterPeek()','gold');break
+ case 'future':case 'shared':
+ head=phase==='shared'?'Shared future':'Look ahead'
+ let edit=phase==='future'&&['alter','share'].includes(pending.k)
+ hint=show?'Top card on the left.'+(edit?' Tap a card to move it to the front.':''):'Ask the other player to look away.'
+ content='<div class="strip">'+future.map((k,i)=>card(show?k:null,show&&edit?'moveFront('+i+')':'')).join('')+'</div>'
+ action=btn(show?'Hide':'Reveal','show=!show;render()','soft')+btn(edit&&pending.k==='share'?'Pass to rival':'Done','doneFuture()','gold');break
+ case 'insert':
+ head=secret==='boom'&&g.last==='safe'?'Defused!':'Bury a card'
+ hint='Choose a secret position. Shield the screen first.'
+ if(show)content=card(secret)+'<select id="pos">'+Array.from({length:g.deck.length+1},(_,i)=>'<option value="'+i+'">'+(i===0?'Top':i===g.deck.length?'Bottom':'Position '+(i+1))+'</option>').join('')+'</select>'
+ action=show?btn('Put it back','insert()','gold'):btn('Choose privately','show=true;render()','gold')
+ break
+ case 'won':
+ head=names[v]+(v?' wins!':' win!');content=card('boom')+scores();hint='The kitten got '+(v?'you':'Eli')+'!'
+ action=btn('Menu','game=null;menu()','soft')+btn('Rematch','start()','gold');break
+ }
+ app.innerHTML=`<div class="screen${orient(v)}"><small class="tag">${names[v]} · ${phase==='won'?'Round over':'Your side'}</small><h2>${head}</h2>${content}<p>${hint}</p><div class="row">${action}</div></div>`
+}
+function openMenu(){show=false;selected=[];menu()}
+function toggle(){show=!show;selected=[];msg='';render()}
+function selectCard(i){
+ let strip=app.querySelector('.active .strip'),x=strip.scrollLeft
+ msg='';if(selected.includes(i))selected=selected.filter(j=>j!==i);else if(selected.length<3)selected.push(i)
+ render();app.querySelector('.active .strip').scrollLeft=x
+}
+function warn(s){msg=s;render()}
+function play(){
+ let g=game,h=g.hands[g.t],keys=selected.map(i=>h[i]),k=keys[0],n=keys.length
+ if(n===1&&['safe','no','wild','c0','c1','c2','c3','c4'].includes(k))return warn('Use this in a matching set or wait for its special effect.')
+ if(n>1&&!keys.every(x=>x===k)){
+ let ordinary=keys.filter(x=>x!=='wild')
+ if(!ordinary.every(x=>x===ordinary[0]&&/^c[0-4]$/.test(x)))return warn('Match the titles. Feral Cats can only stand in for cats.')
+ }
+ if((n>1||k==='favor')&&!g.hands[1-g.t].length)return warn('Your rival has no cards.')
+ selected.sort((a,b)=>b-a).forEach(i=>h.splice(i,1))
+ g.last=k
+ pending={k,n,block:false,label:n===1?db[k][0]:n===2?'Pair · random steal':'Trio · request a card'}
+ go('reply',1-g.t)
+}
+function nope(){
+ let h=game.hands[viewer]
+ if(!h.includes('no'))return
+ h.splice(h.indexOf('no'),1);game.last='no';pending.block=!pending.block;go('reply',1-viewer)
+}
+function accept(){
+ let g=game,t=g.t,d=g.deck,r=g.hands[1-t],{k,n,label,block}=pending
+ g.log=block?'Play canceled':label
+ if(block)return board()
+ if(n===2)return transfer(Math.floor(Math.random()*r.length))
+ if(n===3)return go('request')
+ switch(k){
+ case 'attack':case 'target':g.left=g.attacked?g.left+2:2;g.attacked=true;g.t=1-t;return board()
+ case 'skip':case 'rev':return finish()
+ case 'super':return finish(true)
+ case 'mix':shuffle(d);break
+ case 'favor':return go('give',1-t)
+ case 'bottom':return draw(true)
+ case 'swap':[d[0],d[d.length-1]]=[d[d.length-1],d[0]];break
+ case 'bomb':d.splice(d.indexOf('boom'),1);shuffle(d);d.unshift('boom');return finish()
+ case 'bury':secret=d.shift();return go('insert')
+ case 'five':case 'see':case 'alter':case 'share':
+ future=d.slice(0,k==='five'?5:3);return go('future')
+ }
+ board()
+}
+function moveFront(i){future.unshift(future.splice(i,1)[0]);render()}
+function doneFuture(){
+ if(phase==='future'){
+ game.deck.splice(0,future.length,...future)
+ if(pending.k==='share')return go('shared',1-game.t)
+ }
+ board()
+}
+function requestCard(){
+ let k=document.querySelector('#want').value,i=game.hands[1-game.t].indexOf(k)
+ game.log='Asked for '+db[k][0]
+ if(i<0){game.log='No match';return board()}
+ transfer(i)
+}
+let drawn=false
+function transfer(i){
+ let g=game;secret=g.hands[1-g.t].splice(i,1)[0];g.hands[g.t].push(secret);drawn=false;go('reveal')
+}
+function draw(bottom){
+ let g=game,h=g.hands[g.t];secret=bottom?g.deck.pop():g.deck.shift()
+ if(secret==='boom'){
+ if(!h.includes('safe')){
+ let winner=1-g.t;score[winner]++;try{localStorage.pawsScore=JSON.stringify(score)}catch{}
+ return go('won',winner)
+ }
+ h.splice(h.indexOf('safe'),1);g.last='safe';g.log='Kitten defused';return go('insert')
+ }
+ h.push(secret);drawn=true;g.log=bottom?'Drew from bottom':'Drew a card';go('reveal')
+}
+function afterPeek(){drawn?finish():board()}
+function insert(){game.deck.splice(+document.querySelector('#pos').value,0,secret);finish()}
+function hideSecrets(){
+ if(!game||!show)return
+ show=false;selected=[];msg='';render()
+}
+window.addEventListener('blur',hideSecrets)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSecrets()})
+function offlineLabel(s){offline=s;let el=document.querySelector('#offline');if(el)el.textContent=s}
+menu()
+if(location.protocol==='file:')offlineLabel('Self-contained copy · No connection needed')
+else if('serviceWorker' in navigator)navigator.serviceWorker.register('./worker.js').then(()=>navigator.serviceWorker.ready).then(()=>offlineLabel('Ready offline · Save to Home Screen')).catch(()=>offlineLabel('Offline storage unavailable in this browser'))
+else offlineLabel('Keep this page open to play offline')
+</script></body></html>

@@ -1,0 +1,34 @@
+﻿Card,Original,NSFW,Imploding,Streaking,Barking,Recipes for Disaster,Effect in brief
+Exploding Kitten,4,4,0,1,0,6,"Use a Defuse and secretly put the kitten back anywhere in the pile. Without one, you lose."
+Defuse,6,6,0,0,0,8,Saves you from an explosion. Discard it after use. No one can cancel it.
+Attack ×2,4,4,0,0,0,6,"End without drawing. Your rival takes two turns. If attacked, pass on your remaining turns plus two."
+Skip,4,4,0,0,0,5,"Finish one turn without drawing. If you owe two turns, you still owe one."
+Favor,4,4,0,0,0,0,Your rival chooses one of their cards to give you.
+Nope,5,5,0,0,0,8,Cancel an action or combo before it starts. Another Nope cancels yours. You can’t stop an explosion or Defuse.
+Shuffle,4,4,0,0,0,5,Mix the draw pile. Keep playing or draw to end your turn.
+See the Future ×3,5,5,0,0,0,6,Peek at the top three cards in order. Put them back unchanged.
+Matching cats,20,20,0,0,0,16,"Five families in either base box, four in Recipes. Four copies per family. Play a pair for a random steal or three to ask for a specific card."
+Imploding Kitten,0,0,1,0,0,4,"First draw puts it back face up wherever you choose. Drawing it face up loses the game, even with a Defuse."
+Feral Cat,0,0,4,0,0,6,Stands in for any matching cat. It cannot stand in for an action.
+Reverse,0,0,4,0,0,5,Normally reverses direction. With two players it works like one Skip.
+Targeted Attack ×2,0,0,3,0,0,4,Choose who receives the attack. With two players this has the same effect as Attack.
+Draw from the Bottom,0,0,4,0,0,3,End one turn by drawing the bottom card instead of the top one.
+Alter the Future ×3,0,0,4,0,0,3,Privately reorder the top three cards and return them to the top.
+Streaking Kitten,0,0,0,1,0,1,Hold one Exploding Kitten safely while you have this card. Losing this protection triggers the explosion. It cannot protect against an Imploding Kitten.
+Super Skip,0,0,0,1,1,2,Finish all your remaining turns without drawing.
+See the Future ×5,0,0,0,1,0,3,Peek at the next five cards without changing the order.
+Alter the Future ×5,0,0,0,1,0,0,Privately reorder up to five cards from the top.
+Swap Top and Bottom,0,0,0,3,0,3,Exchange the first and last cards without peeking.
+Garbage Collection,0,0,0,1,0,2,Each player with cards puts one into the draw pile in secret. Shuffle the pile.
+Catomic Bomb,0,0,0,1,0,1,"Set aside all Exploding Kittens in the pile. Shuffle the rest, then put those kittens on top. End one turn without drawing."
+Mark,0,0,0,3,0,4,Reveal one random card from your rival’s hand. It stays visible until it leaves that hand.
+Curse of the Cat Butt,0,0,0,2,0,0,"Your rival mixes their hand face down and plays blind until a successful draw. If they explode, they must find a Defuse blind. See the Streaking sheet for exceptions."
+Barking Kitten,0,0,0,0,2,2,"The other holder must Defuse or lose. If nobody holds its mate, leave this one out. Whoever plays the mate targets you. No reinsertion. Both together target your rival."
+Alter the Future ×3 NOW,0,0,0,0,2,2,"Reorder the top three even outside your turn, before an action starts."
+Tower of Power,0,0,0,0,1,0,Six cards set aside during setup protect you from theft. Opponents steal from that stash until it runs out.
+I’ll Take That,0,0,0,0,4,4,Your opponent checks their next draw and gives it to you. You take its consequences. Only one pending per player.
+Potluck,0,0,0,0,2,0,"Starting with you, each player with cards puts one face down on top. Leave the pile in that order."
+Bury,0,0,0,0,2,4,Look at the top card and secretly put it back anywhere. End one turn. Unavailable if I’ll Take That is in front of you.
+Personal Attack ×3,0,0,0,0,4,4,Take three turns yourself including the current one. Attacks stack.
+Share the Future ×3,0,0,0,0,2,4,Reorder the top three and let the next player see the new order.
+Total,56,56,20,15,20,121
