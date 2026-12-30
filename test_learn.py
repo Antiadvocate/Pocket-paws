@@ -376,9 +376,40 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Cat nap').tap()
     page.get_by_role('button',name='Close').tap()
     js("tutor.on=false;askClaude=null;practice={words:true,sums:true}")
+    # Every answer is kept, once, with what was picked and whether help was used.
+    kept=js('''()=>{games=[];foes=1;start();thinking++;game.t=kidSeat();board()
+      const go=(right,help)=>{game.challenged=false;game.asked=0;challenge();if(help)showHint();const q=game.quiz,el=[...app.querySelectorAll('.choice')].find(c=>(c.dataset.value===String(q.answer))===right);answer(el);answer(el);game.t=kidSeat();return [q.ask,el.dataset.value]}
+      skill.met=[...sumTopics,...wordTopics].map(t=>t.name)
+      const asked=[go(true,false),go(true,true),go(false,false)]
+      record({kind:'ideas',topic:'Imagine',ask:'Three hats?'})
+      const rows=JSON.parse(localStorage.pawsGames)[0].rows
+      return {n:games.length,asked:asked.map(a=>a.join()),got:rows.slice(0,3).map(r=>[r.a,r.p].join()),out:rows.slice(0,3).map(outcome),kinds:rows.at(-1).k,size:rows.length}}''')
+    assert kept['n']==1 and kept['size']==4 and kept['asked']==kept['got'] and kept['out']==['alone','helped','missed'] and kept['kinds']=='ideas',kept
+    js("menu();settings()");page.get_by_role('button',name='Progress').tap()
+    text=page.locator('.progress').inner_text()
+    assert '33%' in text and '1 Imagine too' in text and 'Saved on this device only' in text,text
+    page.get_by_role('button',name='Missed only').tap();assert page.locator('.progress li').count()==1
+    page.locator('.topics button').first.tap();assert page.locator('.detail li').count()>0
+    # Written text is shown as text, broken saves are ignored, and long histories are trimmed.
+    assert js('''()=>{game=null;games=[];start();record({kind:'sums',topic:'<img src=x>',ask:'<img src=x onerror=1>',answer:'1',nudges:[]},'<b>2</b>');menu();progress();return !helper.querySelector('.progress img,.progress li b')&&asGame({id:'x'})===null&&asGame(null)===null}''')
+    assert js('''()=>{games=Array.from({length:400},(_,i)=>({id:'gtest-'+i,at:i,level:{sums:1,words:1},rows:[]}));saveGames();return games.length===gamesKept&&games.at(-1).at===399}''')
+    # The owner's copy: older games come back, new answers go up, and a cleared browser finds its level.
+    cloudy='''async([owner])=>{localStorage.clear();games=[];cloud=null;saved=false;unsent.clear();game=null;skill={words:8,sums:8,streak:0,played:false,last:{words:[],sums:[]},met:[],recent:[]}
+      const old={id:'gold-12345',at:5,level:{sums:21,words:13},rows:[{t:5,k:'sums',n:'Leftovers',a:'Old one',s:'',r:'1',p:'1',ok:true,h:0}]},store=owner?{'gold-12345':old}:{}
+      window.claude={use:async n=>n==='db'?{collection:()=>({orderBy:()=>({limit:()=>({get:async()=>({docs:Object.values(store).map(d=>({data:()=>d}))})})})}),doc:p=>({set:async v=>{if(!owner)throw {code:'invalid_argument'};store[p.slice(6)]=v}})}:null}
+      await findCloud();const level=skill.sums;start();record({kind:'sums',topic:'Leftovers',ask:'New',answer:'1',nudges:[]},'1');await new Promise(r=>setTimeout(r,50))
+      menu();progress();const text=helper.innerText;delete window.claude;return [level,Object.keys(store).length,games.length,/Claude account/.test(text),/device only/.test(text)]}'''
+    assert js(cloudy,[True])==[21,2,2,True,False],js(cloudy,[True])
+    assert js(cloudy,[False])==[8,0,1,False,True],js(cloudy,[False])
+    js('''()=>{foes=1;games=[];for(let g=0;g<6;g++){start();thinking++;for(let i=0;i<8;i++){const q=nextQuestion(i%2?'words':'sums');record(q,i%3?q.answer:q.options.find(o=>o!==q.answer))}}openTopic='';onlyMissed=false}''')
     problems=[]
+    for w,h in [(390,844),(820,1180),(1180,820)]:
+        page.set_viewport_size({'width':w,'height':h});js("menu();progress()")
+        if js("helper.scrollWidth>helper.clientWidth+1||[...helper.querySelectorAll('.progress *')].some(e=>e.getBoundingClientRect().right>helper.getBoundingClientRect().right+1)"):problems.append(('progress wide',w))
     # Everything fits every screen, for both seats.
-    for w,h in [(1180,820),(1024,768),(1366,1024),(1024,660),(820,1180)]:
+    # SIZES=0,1 checks only those screens, so the sizes can run side by side.
+    sizes=[(1180,820),(1024,768),(1366,1024),(1024,660),(820,1180)]
+    for w,h in [sizes[int(i)] for i in os.environ.get('SIZES','0,1,2,3,4').split(',')]:
         page.set_viewport_size({'width':w,'height':h})
         for f in [0,1,3]:
             for name,change in [('table',"board()"),('open hand',"openHand(kidSeat())"),
@@ -390,10 +421,10 @@ with sync_playwright() as p:
              ('idea',"practice={ideas:true};nextIdea=(old=>()=>{let best;for(let i=0;i<40;i++){const q=old();if(!best||q.ask.length>best.ask.length)best=q}return best})(keep[1]);challenge();task.quiz.help=1;render()"),
              ('nap',"nap()"),('nap at home',"menu();nap()"),
              ('tutor settings',"menu();askClaude=1;settings();askClaude=null"),
-             ('prizes',"prize();show=true;render()"),('settings',"menu();settings()"),('paused',"settings()")]:
+             ('prizes',"prize();show=true;render()"),('settings',"menu();settings()"),('progress',"menu();progress()"),('paused',"settings()")]:
                 bad=js("""([change,f])=>{closeHelp();const keep=[nextQuestion,nextIdea];skill={words:0,sums:0,streak:0,played:false,last:{words:[],sums:[]},met:[...sumTopics,...wordTopics].map(t=>t.name),recent:[]};practice={words:true,sums:true};foes=f;mode=3;start();thinking++;game.t=kidSeat();game.last='skip';board();eval(change);nextQuestion=keep[0];nextIdea=keep[1]
                     const hits=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1
-                    const box=e=>e.getBoundingClientRect(),seen=[...(helper||app).querySelectorAll(helper?'button,select':'.tryIt,.dialog button,.dialog h2,.dialog .card,.question,.pips svg')].filter(e=>box(e).width&&!e.closest('[inert]'))
+                    const box=e=>e.getBoundingClientRect(),seen=[...(helper||app).querySelectorAll(helper?helper.querySelector('.progress')?'header button,.spans[aria-label] button':'button,select':'.tryIt,.dialog button,.dialog h2,.dialog .card,.question,.pips svg')].filter(e=>box(e).width&&!e.closest('[inert]'))
                     const off=seen.filter(e=>{const b=box(e);return b.left<-1||b.top<-1||b.right>innerWidth+1||b.bottom>innerHeight+1}).map(e=>e.className.baseVal??e.className)
                     const it=helper?null:app.querySelector('.board:not([inert]) .tryIt,.playSurface .tryIt')
                     if(it)for(const e of app.querySelectorAll('.pause,.drawStack,.pile .card,.log,.tip,.tableHand .card,.handFan .card,.rival,.bar button'))if(box(e).width&&hits(box(it),box(e)))off.push('challenge over '+e.className)

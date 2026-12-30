@@ -103,6 +103,7 @@ const symbols={
  home:'<path d="M3 11.500 12 4l9 7.500M6 10v10h12V10" /><path d="M10 20v-5h4v5"/>',
  grab:'<path d="M12 21V8M6 13l6-6 6 6M4 3h16"/>',
  hand:'<path d="M7 12V6a1.600 1.600 0 0 1 3.200 0V4a1.600 1.600 0 0 1 3.200 0v2a1.600 1.600 0 0 1 3.200 0v3a1.500 1.500 0 0 1 3 0v5.500C19.600 19 17 22 13 22c-3.500 0-5-1.500-6.500-4L3.300 13.200a1.600 1.600 0 0 1 2.700-1.700z" fill="currentColor" stroke-width="1"/>',
+ chart:'<path d="M5 20v-7M12 20V4M19 20v-11" stroke-width="4"/>',
  moon:'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z" fill="currentColor"/>',
  next:'<path d="m9 5 7 7-7 7" stroke-width="3"/>'
 }
@@ -201,7 +202,7 @@ function settings(){
  ${playingNow?`<button onclick="nap()">${icon('moon')}<span>Cat nap</span>${icon('next')}</button>`:''}
  ${['words','sums','ideas'].map(x=>`<button role="switch" aria-checked="${practice[x]}" onclick="togglePractice('${x}',this)">${icon(x==='ideas'?'bulb':x)}<span>${{words:'Word',sums:'Number',ideas:'Idea'}[x]} challenges</span><i class="switch"></i></button>`).join('')}
  ${playingNow?'':levelPicker('sums')+levelPicker('words')+tutorRow()}
- ${playingNow?'':`<button onclick="closeHelp();guide()">${icon('ask')}<span>How to play</span>${icon('next')}</button>`}
+ ${playingNow?'':`<button onclick="progress()">${icon('chart')}<span>Progress</span>${icon('next')}</button><button onclick="closeHelp();guide()">${icon('ask')}<span>How to play</span>${icon('next')}</button>`}
  </div></div>`)
 }
 // Two taps to throw away a round. No system pop-up in the middle of the table.

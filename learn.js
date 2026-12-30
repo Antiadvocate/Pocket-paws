@@ -118,7 +118,7 @@ function answer(button){
  tutorCall?.abort()
  const right=button.dataset.value===String(q.answer)
  q.done=right?'won':'over';g.challenged=true;g.quiz=null
- grade(q.kind,right?q.hinted?'helped':'first':'missed')
+ grade(q.kind,right?q.hinted?'helped':'first':'missed');record(q,button.dataset.value)
  current.actions=right?[]:[['Draw',()=>{board();draw()}]]
  render()
  if(!right){explainMiss(q,button.dataset.value);return}

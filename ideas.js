@@ -42,7 +42,7 @@ function gotIdea(){
   setTimeout(()=>{q.resting=false;if(task===current&&!playing)render();else if(task===current)app.querySelectorAll('.ideaPaw')[q.ideas].disabled=false},2500)
   return
  }
- q.done='won';g.challenged=true;g.quiz=null;current.actions=[];render()
+ record(q);q.done='won';g.challenged=true;g.quiz=null;current.actions=[];render()
  fx('saved',0,1,.7)
  setTimeout(()=>{if(task===current&&game===g)prize()},1100)
 }
